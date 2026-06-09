@@ -21,37 +21,58 @@ export function ScriptDisplay({ script, stepNumber, call }) {
     }
   }
 
-  const speakScript = () => {
-    // If currently speaking, stop it
-    if (window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel()
+  const speakScript = async () => {
+    if (speaking) {
       setSpeaking(false)
       return
     }
 
     setSpeaking(true)
-    const utterance = new SpeechSynthesisUtterance(displayText)
 
-    const voiceGender = localStorage.getItem('narrationVoice') || 'female'
-    const voices = window.speechSynthesis.getVoices()
-    const voice = voices.find(v =>
-      voiceGender === 'female'
-        ? v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('woman')
-        : v.name.toLowerCase().includes('male') || v.name.toLowerCase().includes('man')
-    ) || voices[voiceGender === 'female' ? 1 : 0]
+    try {
+      const voiceGender = localStorage.getItem('narrationVoice') || 'female'
+      const voiceIds = {
+        female: '21m00Tcm4TlvDq8ikWAM', // Rachel
+        male: 'pNInz6obpgDQGcFmaJgB', // Adam
+      }
 
-    if (voice) utterance.voice = voice
+      const response = await fetch(
+        `https://api.elevenlabs.io/v1/text-to-speech/${voiceIds[voiceGender]}`,
+        {
+          method: 'POST',
+          headers: {
+            'xi-api-key': import.meta.env.VITE_ELEVENLABS_API_KEY,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            text: displayText,
+            model_id: 'eleven_monolingual_v1',
+            voice_settings: {
+              stability: 0.5,
+              similarity_boost: 0.75,
+            },
+          }),
+        }
+      )
 
-    const rate = parseFloat(localStorage.getItem('narrationRate') || '1')
-    const pitch = parseFloat(localStorage.getItem('narrationPitch') || '1')
+      if (!response.ok) {
+        throw new Error(`API Error: ${response.status}`)
+      }
 
-    utterance.rate = rate
-    utterance.pitch = pitch
+      const audioBlob = await response.blob()
+      const audioUrl = URL.createObjectURL(audioBlob)
+      const audio = new Audio(audioUrl)
 
-    utterance.onend = () => setSpeaking(false)
-    utterance.onerror = () => setSpeaking(false)
-
-    window.speechSynthesis.speak(utterance)
+      audio.onended = () => {
+        setSpeaking(false)
+        URL.revokeObjectURL(audioUrl)
+      }
+      audio.onerror = () => setSpeaking(false)
+      audio.play()
+    } catch (error) {
+      console.error('TTS Error:', error)
+      setSpeaking(false)
+    }
   }
 
   return (
