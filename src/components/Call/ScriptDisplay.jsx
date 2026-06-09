@@ -21,38 +21,53 @@ export function ScriptDisplay({ script, stepNumber, call }) {
     }
   }
 
-  const speakScript = () => {
+  const speakScript = async () => {
     if (speaking) {
-      window.speechSynthesis.cancel()
       setSpeaking(false)
       return
     }
 
     setSpeaking(true)
-    const utterance = new SpeechSynthesisUtterance(displayText)
 
-    // Get user's narration preferences from localStorage
-    const voices = window.speechSynthesis.getVoices()
-    const voiceGender = localStorage.getItem('narrationVoice') || 'female'
-    const selectedVoice = voices.find(v =>
-      voiceGender === 'female' ? v.name.includes('Female') || v.name.includes('female') : v.name.includes('Male') || v.name.includes('male')
-    ) || voices[voiceGender === 'female' ? 1 : 0]
+    try {
+      const voiceGender = localStorage.getItem('narrationVoice') || 'female'
+      const rate = parseFloat(localStorage.getItem('narrationRate') || '1')
+      const pitch = parseFloat(localStorage.getItem('narrationPitch') || '1')
 
-    if (selectedVoice) {
-      utterance.voice = selectedVoice
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tts`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+          },
+          body: JSON.stringify({
+            text: displayText,
+            voice: voiceGender,
+            rate,
+            pitch,
+          }),
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error('Failed to generate speech')
+      }
+
+      const data = await response.json()
+
+      // Create audio element and play
+      const audio = new Audio(data.audio)
+      audio.onended = () => setSpeaking(false)
+      audio.onerror = () => {
+        setSpeaking(false)
+      }
+      audio.play()
+    } catch (error) {
+      console.error('TTS Error:', error)
+      setSpeaking(false)
     }
-
-    const rate = parseFloat(localStorage.getItem('narrationRate') || '1')
-    const pitch = parseFloat(localStorage.getItem('narrationPitch') || '1')
-
-    utterance.rate = rate
-    utterance.pitch = pitch
-
-    utterance.onend = () => setSpeaking(false)
-    utterance.onerror = () => setSpeaking(false)
-
-    window.speechSynthesis.cancel()
-    window.speechSynthesis.speak(utterance)
   }
 
   return (

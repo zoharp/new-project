@@ -52,35 +52,53 @@ export function AdminPage() {
     return toneMap[tone] || toneMap.neutral
   }
 
-  const speakText = (text) => {
+  const speakText = async (text) => {
     if (speaking) {
-      window.speechSynthesis.cancel()
       setSpeaking(false)
       return
     }
 
     setSpeaking(true)
-    const utterance = new SpeechSynthesisUtterance(text)
 
-    // Get available voices
-    const voices = window.speechSynthesis.getVoices()
-    const selectedVoice = voices.find(v =>
-      narrationVoice === 'female' ? v.name.includes('Female') || v.name.includes('female') : v.name.includes('Male') || v.name.includes('male')
-    ) || voices[narrationVoice === 'female' ? 1 : 0]
+    try {
+      const toneParams = getVoiceParameters(narrationTone)
 
-    if (selectedVoice) {
-      utterance.voice = selectedVoice
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tts`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+          },
+          body: JSON.stringify({
+            text,
+            voice: narrationVoice,
+            rate: narrationRate * toneParams.rateMultiplier,
+            pitch: narrationPitch * toneParams.pitchMultiplier,
+          }),
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error('Failed to generate speech')
+      }
+
+      const data = await response.json()
+
+      // Create audio element and play
+      const audio = new Audio(data.audio)
+      audio.onended = () => setSpeaking(false)
+      audio.onerror = () => {
+        setSpeaking(false)
+        alert('Error playing audio')
+      }
+      audio.play()
+    } catch (error) {
+      console.error('TTS Error:', error)
+      setSpeaking(false)
+      alert('Error generating narration: ' + error.message)
     }
-
-    const toneParams = getVoiceParameters(narrationTone)
-    utterance.rate = narrationRate * toneParams.rateMultiplier
-    utterance.pitch = narrationPitch * toneParams.pitchMultiplier
-
-    utterance.onend = () => setSpeaking(false)
-    utterance.onerror = () => setSpeaking(false)
-
-    window.speechSynthesis.cancel()
-    window.speechSynthesis.speak(utterance)
   }
 
   const loadData = async () => {
