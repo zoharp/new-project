@@ -61,21 +61,25 @@ export function AdminPage() {
     setSpeaking(true)
 
     try {
-      const toneParams = getVoiceParameters(narrationTone)
+      const voiceMap = {
+        female: 'Rachel', // Female voice
+        male: 'Adam', // Male voice
+      }
 
       const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tts`,
+        'https://api.elevenlabs.io/v1/text-to-speech/' + voiceMap[narrationVoice],
         {
           method: 'POST',
           headers: {
+            'xi-api-key': import.meta.env.VITE_ELEVENLABS_API_KEY,
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
           },
           body: JSON.stringify({
             text,
-            voice: narrationVoice,
-            rate: narrationRate * toneParams.rateMultiplier,
-            pitch: narrationPitch * toneParams.pitchMultiplier,
+            voice_settings: {
+              stability: 0.5,
+              similarity_boost: 0.75,
+            },
           }),
         }
       )
@@ -84,11 +88,15 @@ export function AdminPage() {
         throw new Error('Failed to generate speech')
       }
 
-      const data = await response.json()
+      const audioBlob = await response.blob()
+      const audioUrl = URL.createObjectURL(audioBlob)
 
       // Create audio element and play
-      const audio = new Audio(data.audio)
-      audio.onended = () => setSpeaking(false)
+      const audio = new Audio(audioUrl)
+      audio.onended = () => {
+        setSpeaking(false)
+        URL.revokeObjectURL(audioUrl)
+      }
       audio.onerror = () => {
         setSpeaking(false)
         alert('Error playing audio')
@@ -97,7 +105,7 @@ export function AdminPage() {
     } catch (error) {
       console.error('TTS Error:', error)
       setSpeaking(false)
-      alert('Error generating narration: ' + error.message)
+      alert('Error: ' + error.message)
     }
   }
 

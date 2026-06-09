@@ -31,22 +31,25 @@ export function ScriptDisplay({ script, stepNumber, call }) {
 
     try {
       const voiceGender = localStorage.getItem('narrationVoice') || 'female'
-      const rate = parseFloat(localStorage.getItem('narrationRate') || '1')
-      const pitch = parseFloat(localStorage.getItem('narrationPitch') || '1')
+      const voiceMap = {
+        female: 'Rachel',
+        male: 'Adam',
+      }
 
       const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tts`,
+        'https://api.elevenlabs.io/v1/text-to-speech/' + voiceMap[voiceGender],
         {
           method: 'POST',
           headers: {
+            'xi-api-key': import.meta.env.VITE_ELEVENLABS_API_KEY,
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
           },
           body: JSON.stringify({
             text: displayText,
-            voice: voiceGender,
-            rate,
-            pitch,
+            voice_settings: {
+              stability: 0.5,
+              similarity_boost: 0.75,
+            },
           }),
         }
       )
@@ -55,14 +58,16 @@ export function ScriptDisplay({ script, stepNumber, call }) {
         throw new Error('Failed to generate speech')
       }
 
-      const data = await response.json()
+      const audioBlob = await response.blob()
+      const audioUrl = URL.createObjectURL(audioBlob)
 
       // Create audio element and play
-      const audio = new Audio(data.audio)
-      audio.onended = () => setSpeaking(false)
-      audio.onerror = () => {
+      const audio = new Audio(audioUrl)
+      audio.onended = () => {
         setSpeaking(false)
+        URL.revokeObjectURL(audioUrl)
       }
+      audio.onerror = () => setSpeaking(false)
       audio.play()
     } catch (error) {
       console.error('TTS Error:', error)
