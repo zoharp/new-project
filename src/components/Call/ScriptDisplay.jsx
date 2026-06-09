@@ -1,6 +1,20 @@
-export function ScriptDisplay({ script, stepNumber }) {
+export function ScriptDisplay({ script, stepNumber, call }) {
   if (!script) {
     return <div className="text-center py-8 text-gray-500">Loading script...</div>
+  }
+
+  // For Step 4, show Path A or B content based on which path was taken
+  let displayText = script.script_text
+  let pathLabel = null
+
+  if (stepNumber === 4 && call?.path_taken) {
+    if (call.path_taken === 'A') {
+      displayText = script.path_a_content || script.script_text
+      pathLabel = 'Path A: Named System'
+    } else if (call.path_taken === 'B') {
+      displayText = script.path_b_content || script.script_text
+      pathLabel = 'Path B: Manual/Paper'
+    }
   }
 
   return (
@@ -23,6 +37,12 @@ export function ScriptDisplay({ script, stepNumber }) {
         </div>
       </div>
 
+      {pathLabel && (
+        <div className="bg-purple-50 border-l-4 border-purple-500 p-4 rounded">
+          <p className="text-sm font-semibold text-purple-900">{pathLabel}</p>
+        </div>
+      )}
+
       {script.delivery_tip && (
         <div className="bg-amber-50 border-l-4 border-amber-400 p-4 rounded">
           <p className="text-sm font-semibold text-amber-900 mb-2">💡 Delivery Tip:</p>
@@ -31,7 +51,7 @@ export function ScriptDisplay({ script, stepNumber }) {
       )}
 
       <div className="script-text py-8 px-6 bg-gray-50 rounded-lg border border-gray-300 text-gray-900 font-medium leading-relaxed break-words">
-        "{script.script_text}"
+        "{displayText}"
       </div>
     </div>
   )

@@ -6,9 +6,13 @@ export function AdminPage() {
   const { user } = useAuth()
   const [scripts, setScripts] = useState([])
   const [handlers, setHandlers] = useState([])
+  const [options, setOptions] = useState([])
   const [loading, setLoading] = useState(true)
   const [editingScript, setEditingScript] = useState(null)
   const [editingHandler, setEditingHandler] = useState(null)
+  const [editingOption, setEditingOption] = useState(null)
+  const [selectedStepForOptions, setSelectedStepForOptions] = useState(null)
+  const [creatingOption, setCreatingOption] = useState(false)
   const [activeTab, setActiveTab] = useState('scripts')
 
   useEffect(() => {
@@ -18,17 +22,79 @@ export function AdminPage() {
   const loadData = async () => {
     try {
       setLoading(true)
-      const [scriptsRes, handlersRes] = await Promise.all([
+      const [scriptsRes, handlersRes, optionsRes] = await Promise.all([
         supabase.from('call_scripts').select('*').order('step_number'),
         supabase.from('resistance_handlers').select('*').order('id'),
+        supabase.from('step_options').select('*').order('step_id, display_order'),
       ])
 
       if (scriptsRes.data) setScripts(scriptsRes.data)
       if (handlersRes.data) setHandlers(handlersRes.data)
+      if (optionsRes.data) setOptions(optionsRes.data)
     } catch (err) {
       console.error('Error loading data:', err)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const loadOptionsForStep = async (stepId) => {
+    try {
+      const { data } = await supabase
+        .from('step_options')
+        .select('*')
+        .eq('step_id', stepId)
+        .order('display_order')
+
+      if (data) setOptions(data)
+      setSelectedStepForOptions(stepId)
+    } catch (err) {
+      console.error('Error loading options:', err)
+    }
+  }
+
+  const updateOption = async (option) => {
+    try {
+      const { error } = await supabase
+        .from('step_options')
+        .update({
+          option_label: option.option_label,
+          option_content: option.option_content,
+          next_step_id: option.next_step_id,
+        })
+        .eq('id', option.id)
+
+      if (error) throw error
+
+      setOptions(options.map(o => o.id === option.id ? option : o))
+      setEditingOption(null)
+      alert('Option updated!')
+    } catch (err) {
+      console.error('Error updating option:', err)
+      alert('Error updating option')
+    }
+  }
+
+  const createOption = async (newOption) => {
+    try {
+      const { error } = await supabase
+        .from('step_options')
+        .insert({
+          step_id: newOption.step_id,
+          option_label: newOption.option_label,
+          option_content: newOption.option_content,
+          next_step_id: newOption.next_step_id,
+          display_order: (options.filter(o => o.step_id === newOption.step_id).length),
+        })
+
+      if (error) throw error
+
+      setCreatingOption(false)
+      await loadOptionsForStep(newOption.step_id)
+      alert('Option created!')
+    } catch (err) {
+      console.error('Error creating option:', err)
+      alert('Error creating option')
     }
   }
 
@@ -105,6 +171,16 @@ export function AdminPage() {
             Call Scripts (7)
           </button>
           <button
+            onClick={() => setActiveTab('options')}
+            className={`px-4 py-3 font-medium transition-colors ${
+              activeTab === 'options'
+                ? 'text-blue-600 border-b-2 border-blue-600'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            Step Options 🌳
+          </button>
+          <button
             onClick={() => setActiveTab('handlers')}
             className={`px-4 py-3 font-medium transition-colors ${
               activeTab === 'handlers'
@@ -146,6 +222,74 @@ export function AdminPage() {
                   </div>
                 </div>
               ))
+            )}
+          </div>
+        )}
+
+        {/* Options Tab */}
+        {activeTab === 'options' && (
+          <div className="space-y-6">
+            {/* Step selector */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-3">
+                Select a step to manage its decision options:
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {scripts.map(script => (
+                  <button
+                    key={script.id}
+                    onClick={() => loadOptionsForStep(script.id)}
+                    className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                      selectedStepForOptions === script.id
+                        ? 'bg-blue-500 text-white'
+                        : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
+                    }`}
+                  >
+                    Step {script.step_number}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Options for selected step */}
+            {selectedStepForOptions && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    Options for Step {scripts.find(s => s.id === selectedStepForOptions)?.step_number}
+                  </h3>
+                  <button
+                    onClick={() => setCreatingOption(true)}
+                    className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 font-medium"
+                  >
+                    + Add Option
+                  </button>
+                </div>
+                {options.map(option => (
+                  <div
+                    key={option.id}
+                    className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md transition-shadow"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <p className="font-semibold text-gray-900">{option.option_label}</p>
+                        <p className="text-sm text-gray-600 mt-2 line-clamp-2">
+                          {option.option_content}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-2">
+                          Next Step: {scripts.find(s => s.id === option.next_step_id)?.step_title || 'End'}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setEditingOption(option)}
+                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium"
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         )}
@@ -199,6 +343,26 @@ export function AdminPage() {
           handler={editingHandler}
           onSave={updateHandler}
           onClose={() => setEditingHandler(null)}
+        />
+      )}
+
+      {/* Edit Option Modal */}
+      {editingOption && (
+        <EditOptionModal
+          option={editingOption}
+          scripts={scripts}
+          onSave={updateOption}
+          onClose={() => setEditingOption(null)}
+        />
+      )}
+
+      {/* Create Option Modal */}
+      {creatingOption && selectedStepForOptions && (
+        <CreateOptionModal
+          stepId={selectedStepForOptions}
+          scripts={scripts}
+          onCreate={createOption}
+          onClose={() => setCreatingOption(false)}
         />
       )}
     </div>
@@ -434,6 +598,215 @@ function EditHandlerModal({ handler, onSave, onClose }) {
               className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 font-medium"
             >
               {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 bg-gray-300 text-gray-900 rounded-lg hover:bg-gray-400 font-medium"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function EditOptionModal({ option, scripts, onSave, onClose }) {
+  const [formData, setFormData] = useState(option)
+  const [saving, setSaving] = useState(false)
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    await onSave(formData)
+    setSaving(false)
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg max-w-2xl w-full max-h-96 overflow-y-auto">
+        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+          <h2 className="text-xl font-bold">Edit Step Option</h2>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 text-2xl"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Option Label (what user sees)
+            </label>
+            <input
+              type="text"
+              value={formData.option_label}
+              onChange={(e) =>
+                setFormData({ ...formData, option_label: e.target.value })
+              }
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Option Content (script text for this path)
+            </label>
+            <textarea
+              value={formData.option_content}
+              onChange={(e) =>
+                setFormData({ ...formData, option_content: e.target.value })
+              }
+              rows={4}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Next Step (where this option leads)
+            </label>
+            <select
+              value={formData.next_step_id || ''}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  next_step_id: e.target.value ? parseInt(e.target.value) : null,
+                })
+              }
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">-- End Call --</option>
+              {scripts.map(script => (
+                <option key={script.id} value={script.id}>
+                  Step {script.step_number}: {script.step_title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 font-medium"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 bg-gray-300 text-gray-900 rounded-lg hover:bg-gray-400 font-medium"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function CreateOptionModal({ stepId, scripts, onCreate, onClose }) {
+  const [formData, setFormData] = useState({
+    option_label: '',
+    option_content: '',
+    next_step_id: null,
+  })
+  const [saving, setSaving] = useState(false)
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (!formData.option_label.trim()) {
+      alert('Please enter an option label')
+      return
+    }
+    setSaving(true)
+    await onCreate({
+      step_id: stepId,
+      ...formData,
+    })
+    setSaving(false)
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg max-w-2xl w-full max-h-96 overflow-y-auto">
+        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+          <h2 className="text-xl font-bold">Create New Option</h2>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 text-2xl"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Option Label (what user sees)
+            </label>
+            <input
+              type="text"
+              value={formData.option_label}
+              onChange={(e) =>
+                setFormData({ ...formData, option_label: e.target.value })
+              }
+              placeholder="e.g., They said yes"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Option Content (script text for this choice)
+            </label>
+            <textarea
+              value={formData.option_content}
+              onChange={(e) =>
+                setFormData({ ...formData, option_content: e.target.value })
+              }
+              placeholder="Enter the script text that will show when this option is selected"
+              rows={4}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 font-mono text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Next Step (where this option leads)
+            </label>
+            <select
+              value={formData.next_step_id || ''}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  next_step_id: e.target.value ? parseInt(e.target.value) : null,
+                })
+              }
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+            >
+              <option value="">-- End Call --</option>
+              {scripts.map(script => (
+                <option key={script.id} value={script.id}>
+                  Step {script.step_number}: {script.step_title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 font-medium"
+            >
+              {saving ? 'Creating...' : 'Create Option'}
             </button>
             <button
               type="button"

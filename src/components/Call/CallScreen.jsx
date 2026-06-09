@@ -63,22 +63,6 @@ export function CallScreen() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-16 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                Step {currentStep} of 7
-              </h1>
-              <p className="text-sm text-gray-600 mt-1">{script.step_title}</p>
-            </div>
-            <div className="text-right text-sm text-gray-600">
-              <p className="font-medium">{script.timer_seconds_min}–{script.timer_seconds_max}s</p>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Main Layout with Side Context */}
       <div className="flex gap-6 max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
@@ -119,7 +103,7 @@ export function CallScreen() {
 
         {/* Main Content */}
         <div className="flex-1 min-w-0">
-          <ScriptDisplay script={script} stepNumber={currentStep} />
+          <ScriptDisplay script={script} stepNumber={currentStep} call={call} />
 
           {/* Footer Controls */}
           <div className="mt-12 space-y-6">

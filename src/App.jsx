@@ -9,6 +9,7 @@ import { CallPage } from './pages/CallPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { AdminPage } from './pages/AdminPage'
 import { BranchingScreen } from './components/Call/BranchingScreen'
+import { DecisionScreen } from './components/Call/DecisionScreen'
 import { PostCallCapture } from './components/Call/PostCallCapture'
 
 function App() {
@@ -41,6 +42,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <BranchingScreen />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/call/:callId/decide"
+                element={
+                  <ProtectedRoute>
+                    <DecisionScreen />
                   </ProtectedRoute>
                 }
               />
