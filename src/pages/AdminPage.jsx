@@ -52,14 +52,10 @@ export function AdminPage() {
     return toneMap[tone] || toneMap.neutral
   }
 
-  let currentAudio = null
-
   const speakText = (text) => {
-    if (speaking) {
-      if (currentAudio) {
-        currentAudio.pause()
-        currentAudio = null
-      }
+    // If currently speaking, stop it
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel()
       setSpeaking(false)
       return
     }
@@ -81,7 +77,6 @@ export function AdminPage() {
     utterance.onend = () => setSpeaking(false)
     utterance.onerror = () => setSpeaking(false)
 
-    window.speechSynthesis.cancel()
     window.speechSynthesis.speak(utterance)
   }
 

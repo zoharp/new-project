@@ -22,7 +22,8 @@ export function ScriptDisplay({ script, stepNumber, call }) {
   }
 
   const speakScript = () => {
-    if (speaking) {
+    // If currently speaking, stop it
+    if (window.speechSynthesis.speaking) {
       window.speechSynthesis.cancel()
       setSpeaking(false)
       return
@@ -50,7 +51,6 @@ export function ScriptDisplay({ script, stepNumber, call }) {
     utterance.onend = () => setSpeaking(false)
     utterance.onerror = () => setSpeaking(false)
 
-    window.speechSynthesis.cancel()
     window.speechSynthesis.speak(utterance)
   }
 
