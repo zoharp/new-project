@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 
 export function ScriptDisplay({ script, stepNumber, call }) {
   const [speaking, setSpeaking] = useState(false)
+  const audioRef = useRef(null)
 
   if (!script) {
     return <div className="text-center py-8 text-gray-500">Loading script...</div>
@@ -22,7 +23,10 @@ export function ScriptDisplay({ script, stepNumber, call }) {
   }
 
   const speakScript = async () => {
-    if (speaking) {
+    // Stop if currently playing
+    if (audioRef.current && speaking) {
+      audioRef.current.pause()
+      audioRef.current = null
       setSpeaking(false)
       return
     }
@@ -62,12 +66,17 @@ export function ScriptDisplay({ script, stepNumber, call }) {
       const audioBlob = await response.blob()
       const audioUrl = URL.createObjectURL(audioBlob)
       const audio = new Audio(audioUrl)
+      audioRef.current = audio
 
       audio.onended = () => {
         setSpeaking(false)
         URL.revokeObjectURL(audioUrl)
+        audioRef.current = null
       }
-      audio.onerror = () => setSpeaking(false)
+      audio.onerror = () => {
+        setSpeaking(false)
+        audioRef.current = null
+      }
       audio.play()
     } catch (error) {
       console.error('TTS Error:', error)
