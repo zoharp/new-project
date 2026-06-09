@@ -15,9 +15,73 @@ export function AdminPage() {
   const [creatingOption, setCreatingOption] = useState(false)
   const [activeTab, setActiveTab] = useState('scripts')
 
+  // Narration settings
+  const [narrationVoice, setNarrationVoice] = useState(() => {
+    return localStorage.getItem('narrationVoice') || 'female'
+  })
+  const [narrationRate, setNarrationRate] = useState(() => {
+    return parseFloat(localStorage.getItem('narrationRate') || '1')
+  })
+  const [narrationPitch, setNarrationPitch] = useState(() => {
+    return parseFloat(localStorage.getItem('narrationPitch') || '1')
+  })
+  const [narrationTone, setNarrationTone] = useState(() => {
+    return localStorage.getItem('narrationTone') || 'neutral'
+  })
+  const [speaking, setSpeaking] = useState(false)
+
   useEffect(() => {
     loadData()
   }, [])
+
+  const saveNarrationSettings = () => {
+    localStorage.setItem('narrationVoice', narrationVoice)
+    localStorage.setItem('narrationRate', narrationRate.toString())
+    localStorage.setItem('narrationPitch', narrationPitch.toString())
+    localStorage.setItem('narrationTone', narrationTone)
+  }
+
+  const getVoiceParameters = (tone) => {
+    // Adjust rate and pitch based on tone
+    const toneMap = {
+      calm: { rateMultiplier: 0.8, pitchMultiplier: 0.9 },
+      neutral: { rateMultiplier: 1, pitchMultiplier: 1 },
+      enthusiastic: { rateMultiplier: 1.2, pitchMultiplier: 1.15 },
+      urgent: { rateMultiplier: 1.3, pitchMultiplier: 1.1 },
+    }
+    return toneMap[tone] || toneMap.neutral
+  }
+
+  const speakText = (text) => {
+    if (speaking) {
+      window.speechSynthesis.cancel()
+      setSpeaking(false)
+      return
+    }
+
+    setSpeaking(true)
+    const utterance = new SpeechSynthesisUtterance(text)
+
+    // Get available voices
+    const voices = window.speechSynthesis.getVoices()
+    const selectedVoice = voices.find(v =>
+      narrationVoice === 'female' ? v.name.includes('Female') || v.name.includes('female') : v.name.includes('Male') || v.name.includes('male')
+    ) || voices[narrationVoice === 'female' ? 1 : 0]
+
+    if (selectedVoice) {
+      utterance.voice = selectedVoice
+    }
+
+    const toneParams = getVoiceParameters(narrationTone)
+    utterance.rate = narrationRate * toneParams.rateMultiplier
+    utterance.pitch = narrationPitch * toneParams.pitchMultiplier
+
+    utterance.onend = () => setSpeaking(false)
+    utterance.onerror = () => setSpeaking(false)
+
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(utterance)
+  }
 
   const loadData = async () => {
     try {
@@ -156,6 +220,76 @@ export function AdminPage() {
         </div>
       </div>
 
+      {/* Narration Settings */}
+      <div className="bg-blue-50 border-b border-blue-200">
+        <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">🔊 Narration Settings</h2>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Voice</label>
+              <select
+                value={narrationVoice}
+                onChange={(e) => setNarrationVoice(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Tone</label>
+              <select
+                value={narrationTone}
+                onChange={(e) => setNarrationTone(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="calm">Calm</option>
+                <option value="neutral">Neutral</option>
+                <option value="enthusiastic">Enthusiastic</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Speed: {narrationRate.toFixed(1)}x
+              </label>
+              <input
+                type="range"
+                min="0.5"
+                max="2"
+                step="0.1"
+                value={narrationRate}
+                onChange={(e) => setNarrationRate(parseFloat(e.target.value))}
+                className="w-full"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Pitch: {narrationPitch.toFixed(1)}x
+              </label>
+              <input
+                type="range"
+                min="0.5"
+                max="2"
+                step="0.1"
+                value={narrationPitch}
+                onChange={(e) => setNarrationPitch(parseFloat(e.target.value))}
+                className="w-full"
+              />
+            </div>
+          </div>
+          <button
+            onClick={saveNarrationSettings}
+            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium text-sm"
+          >
+            💾 Save Settings
+          </button>
+        </div>
+      </div>
+
       {/* Content */}
       <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Tabs */}
@@ -213,12 +347,25 @@ export function AdminPage() {
                         Timer: {script.timer_seconds_min}–{script.timer_seconds_max}s
                       </p>
                     </div>
-                    <button
-                      onClick={() => setEditingScript(script)}
-                      className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium"
-                    >
-                      Edit
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => speakText(script.script_text)}
+                        className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                          speaking
+                            ? 'bg-red-500 text-white hover:bg-red-600'
+                            : 'bg-purple-500 text-white hover:bg-purple-600'
+                        }`}
+                        title="Play narration"
+                      >
+                        {speaking ? '⏹️' : '🔊'}
+                      </button>
+                      <button
+                        onClick={() => setEditingScript(script)}
+                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium"
+                      >
+                        Edit
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))

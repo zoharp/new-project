@@ -1,4 +1,8 @@
+import { useState } from 'react'
+
 export function ScriptDisplay({ script, stepNumber, call }) {
+  const [speaking, setSpeaking] = useState(false)
+
   if (!script) {
     return <div className="text-center py-8 text-gray-500">Loading script...</div>
   }
@@ -17,14 +21,61 @@ export function ScriptDisplay({ script, stepNumber, call }) {
     }
   }
 
+  const speakScript = () => {
+    if (speaking) {
+      window.speechSynthesis.cancel()
+      setSpeaking(false)
+      return
+    }
+
+    setSpeaking(true)
+    const utterance = new SpeechSynthesisUtterance(displayText)
+
+    // Get user's narration preferences from localStorage
+    const voices = window.speechSynthesis.getVoices()
+    const voiceGender = localStorage.getItem('narrationVoice') || 'female'
+    const selectedVoice = voices.find(v =>
+      voiceGender === 'female' ? v.name.includes('Female') || v.name.includes('female') : v.name.includes('Male') || v.name.includes('male')
+    ) || voices[voiceGender === 'female' ? 1 : 0]
+
+    if (selectedVoice) {
+      utterance.voice = selectedVoice
+    }
+
+    const rate = parseFloat(localStorage.getItem('narrationRate') || '1')
+    const pitch = parseFloat(localStorage.getItem('narrationPitch') || '1')
+
+    utterance.rate = rate
+    utterance.pitch = pitch
+
+    utterance.onend = () => setSpeaking(false)
+    utterance.onerror = () => setSpeaking(false)
+
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(utterance)
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">
           Step {stepNumber} of 7
         </h2>
-        <div className="text-sm text-gray-600">
-          {script.timer_seconds_min}–{script.timer_seconds_max}s
+        <div className="flex items-center gap-3">
+          <button
+            onClick={speakScript}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+              speaking
+                ? 'bg-red-500 text-white hover:bg-red-600'
+                : 'bg-purple-500 text-white hover:bg-purple-600'
+            }`}
+            title="Play narration"
+          >
+            {speaking ? '⏹️ Stop' : '🔊 Hear It'}
+          </button>
+          <div className="text-sm text-gray-600">
+            {script.timer_seconds_min}–{script.timer_seconds_max}s
+          </div>
         </div>
       </div>
 
