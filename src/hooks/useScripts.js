@@ -35,6 +35,38 @@ export function useScripts() {
     }
 
     loadData()
+
+    // Subscribe to real-time updates on call_scripts
+    const scriptsSubscription = supabase
+      .channel('call_scripts_changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'call_scripts' },
+        async (payload) => {
+          try {
+            // Reload scripts to get fresh data whenever any script changes
+            const { data: scriptsData, error: scriptsError } = await supabase
+              .from('call_scripts')
+              .select('*')
+              .order('step_number', { ascending: true })
+
+            if (!scriptsError && scriptsData) {
+              setScripts(scriptsData)
+            }
+          } catch (err) {
+            console.error('Error updating scripts from real-time subscription:', err)
+          }
+        }
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          console.log('Real-time subscription established for call_scripts')
+        }
+      })
+
+    return () => {
+      supabase.removeChannel(scriptsSubscription)
+    }
   }, [])
 
   const getScriptByStep = (stepNumber) => {

@@ -29,6 +29,18 @@ export function CallScreen() {
     }
   }, [callId, user])
 
+  // Update currentStep when URL changes
+  useEffect(() => {
+    const stepFromUrl = parseInt(searchParams.get('step')) || 1
+    setCurrentStep(stepFromUrl)
+  }, [searchParams])
+
+  // Ensure component re-renders when scripts update (for real-time changes)
+  useEffect(() => {
+    // This effect exists only to create a dependency on scripts
+    // so the component re-renders when scripts change
+  }, [scripts])
+
   const script = getScriptByStep(currentStep)
   const prevScript = currentStep > 1 ? getScriptByStep(currentStep - 1) : null
   const nextScript = currentStep < 7 ? getScriptByStep(currentStep + 1) : null
@@ -229,7 +241,7 @@ function EditScriptModal({ script, onSave, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg max-w-2xl w-full max-h-96 overflow-y-auto">
+      <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] flex flex-col">
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
           <h2 className="text-xl font-bold">Edit Step {script.step_number}</h2>
           <button
@@ -240,7 +252,7 @@ function EditScriptModal({ script, onSave, onClose }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Step Title
@@ -269,20 +281,100 @@ function EditScriptModal({ script, onSave, onClose }) {
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Script Text
-            </label>
-            <RichTextEditor
-              value={formData.script_text}
-              onChange={(content) =>
-                setFormData({ ...formData, script_text: content })
-              }
-              placeholder="Enter script with formatting..."
-            />
-          </div>
+          {script.step_number === 4 ? (
+            <>
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-2">
+                <p className="text-sm text-blue-800">
+                  Step 4 is a branching step. Edit the content for each path below.
+                </p>
+              </div>
 
-          <div className="flex gap-3 pt-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Path A: Named System
+                </label>
+                <RichTextEditor
+                  value={formData.path_a_content}
+                  onChange={(content) =>
+                    setFormData({ ...formData, path_a_content: content })
+                  }
+                  placeholder="Script for prospects using a named system (TrackWise, Arena, etc.)..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Path B: Manual / Paper / Excel
+                </label>
+                <RichTextEditor
+                  value={formData.path_b_content}
+                  onChange={(content) =>
+                    setFormData({ ...formData, path_b_content: content })
+                  }
+                  placeholder="Script for prospects using manual processes, spreadsheets, or paper..."
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Script Text
+                </label>
+                <RichTextEditor
+                  value={formData.script_text}
+                  onChange={(content) =>
+                    setFormData({ ...formData, script_text: content })
+                  }
+                  placeholder="Enter script with formatting..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Delivery Tip
+                </label>
+                <RichTextEditor
+                  value={formData.delivery_tip}
+                  onChange={(content) =>
+                    setFormData({ ...formData, delivery_tip: content })
+                  }
+                  placeholder="Enter delivery tips..."
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Min Timer (seconds)
+                  </label>
+                  <input
+                    type="number"
+                    value={formData.timer_seconds_min || 0}
+                    onChange={(e) =>
+                      setFormData({ ...formData, timer_seconds_min: parseInt(e.target.value) })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Max Timer (seconds)
+                  </label>
+                  <input
+                    type="number"
+                    value={formData.timer_seconds_max || 0}
+                    onChange={(e) =>
+                      setFormData({ ...formData, timer_seconds_max: parseInt(e.target.value) })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          <div className="flex gap-3 pt-4 sticky bottom-0 bg-white border-t border-gray-200 -mx-6 px-6 py-4">
             <button
               type="submit"
               disabled={saving}

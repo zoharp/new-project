@@ -130,11 +130,11 @@ export function ScriptDisplay({ script, stepNumber, call }) {
         </div>
       )}
 
-      <div className="py-8 px-6 bg-gray-50 rounded-lg border border-gray-300 text-gray-900 leading-relaxed break-words prose prose-sm max-w-none">
+      <div className="py-8 px-6 bg-gray-50 rounded-lg border border-gray-300 text-gray-900 leading-relaxed break-words max-w-none">
         {displayText?.startsWith('<') ? (
-          <div dangerouslySetInnerHTML={{ __html: displayText }} />
+          <div className="text-lg sm:text-xl md:text-2xl font-medium" dangerouslySetInnerHTML={{ __html: displayText }} />
         ) : (
-          <p className="script-text font-medium whitespace-pre-wrap">"{displayText}"</p>
+          <p className="text-lg sm:text-xl md:text-2xl font-medium whitespace-pre-wrap">"{displayText}"</p>
         )}
       </div>
     </div>
