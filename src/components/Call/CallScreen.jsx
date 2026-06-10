@@ -3,19 +3,24 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useCall } from '../../hooks/useCall'
 import { useScripts } from '../../hooks/useScripts'
+import { useToast } from '../../hooks/useToast'
 import { ScriptDisplay } from './ScriptDisplay'
 import { Drawer } from './Drawer'
+import { RichTextEditor } from '../Editor/RichTextEditor'
+import { supabase } from '../../lib/supabase'
 
 export function CallScreen() {
   const { callId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { addToast } = useToast()
   const { call, fetchCall, updateCall } = useCall()
-  const { scripts, handlers, getScriptByStep } = useScripts()
+  const { scripts, handlers, getScriptByStep, refreshScripts } = useScripts()
   const initialStep = parseInt(searchParams.get('step')) || 1
   const [currentStep, setCurrentStep] = useState(initialStep)
   const [showDrawer, showDrawerTab] = useState(null)
+  const [editingScript, setEditingScript] = useState(null)
   const [callStartedAt] = useState(new Date())
 
   useEffect(() => {
@@ -48,6 +53,33 @@ export function CallScreen() {
 
   const handleEndCall = () => {
     navigate(`/call/${callId}/capture`)
+  }
+
+  const saveEditedScript = async (updatedScript) => {
+    try {
+      const { error } = await supabase
+        .from('call_scripts')
+        .update({
+          step_title: updatedScript.step_title,
+          goal: updatedScript.goal,
+          script_text: updatedScript.script_text,
+          delivery_tip: updatedScript.delivery_tip,
+          timer_seconds_min: updatedScript.timer_seconds_min,
+          timer_seconds_max: updatedScript.timer_seconds_max,
+          path_a_content: updatedScript.path_a_content,
+          path_b_content: updatedScript.path_b_content,
+        })
+        .eq('id', updatedScript.id)
+
+      if (error) throw error
+
+      await refreshScripts()
+      setEditingScript(null)
+      addToast('Script updated!', 'success')
+    } catch (err) {
+      console.error('Error saving script:', err)
+      addToast('Error saving script', 'error')
+    }
   }
 
   if (!script) {
@@ -110,6 +142,13 @@ export function CallScreen() {
           {/* Icon Buttons */}
           <div className="flex gap-3 justify-center">
             <button
+              onClick={() => setEditingScript(script)}
+              className="p-3 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-colors"
+              title="Edit this step"
+            >
+              <span className="text-xl">✏️</span>
+            </button>
+            <button
               onClick={() => showDrawerTab(showDrawerTab === 'help' ? null : 'help')}
               className="p-3 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-200 transition-colors"
               title="Help / SOS"
@@ -164,6 +203,103 @@ export function CallScreen() {
           onClose={() => showDrawerTab(null)}
         />
       )}
+
+      {/* Edit Script Modal */}
+      {editingScript && (
+        <EditScriptModal
+          script={editingScript}
+          onSave={saveEditedScript}
+          onClose={() => setEditingScript(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function EditScriptModal({ script, onSave, onClose }) {
+  const [formData, setFormData] = useState(script)
+  const [saving, setSaving] = useState(false)
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    await onSave(formData)
+    setSaving(false)
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg max-w-2xl w-full max-h-96 overflow-y-auto">
+        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+          <h2 className="text-xl font-bold">Edit Step {script.step_number}</h2>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 text-2xl"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Step Title
+            </label>
+            <input
+              type="text"
+              value={formData.step_title}
+              onChange={(e) =>
+                setFormData({ ...formData, step_title: e.target.value })
+              }
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Goal
+            </label>
+            <input
+              type="text"
+              value={formData.goal}
+              onChange={(e) =>
+                setFormData({ ...formData, goal: e.target.value })
+              }
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Script Text
+            </label>
+            <RichTextEditor
+              value={formData.script_text}
+              onChange={(content) =>
+                setFormData({ ...formData, script_text: content })
+              }
+              placeholder="Enter script with formatting..."
+            />
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 font-medium"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 bg-gray-300 text-gray-900 rounded-lg hover:bg-gray-400 font-medium"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   )
 }

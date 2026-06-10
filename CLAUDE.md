@@ -1,7 +1,7 @@
 # Cold Call Guide Tool
 
-**Version:** 0.2.0  
-**Status:** In Development (Phase 3: Complete — Admin Panel, Decision Tree, Narration)  
+**Version:** 0.3.0  
+**Status:** In Development (Phase 3.1: Rich Text Editing + Live Script Editing)  
 **Timeline:** 10 business days (2 weeks)  
 **Team:** 1 Full-Stack Engineer  
 **Repository:** https://github.com/zoharp/cold-call
@@ -10,16 +10,17 @@
 
 ## Project Overview
 
-Interactive web-based cold call script guide for Orcanos sales reps. Helps navigate the 7-step founder cold call script, manage objection handling, and track call outcomes.
+Interactive web-based cold call script guide for Orcanos sales reps. Helps navigate the 7-step founder cold call script, manage objection handling, and track call outcomes with professional formatting and real-time script editing.
 
-**Stack:** React 18 + Vite + Supabase + Tailwind CSS  
+**Stack:** React 18 + Vite + Supabase + Tailwind CSS + React-Quill  
 **Hosting:** Vercel (frontend) + Supabase (backend)  
 **Auth:** Supabase Email/Password  
-**TTS:** ElevenLabs (professional narration)
+**TTS:** ElevenLabs (professional narration)  
+**Text Editor:** React-Quill (rich text formatting)
 
 ---
 
-## Current Status — Phase 3: Complete ✅
+## Current Status — Phase 3.1: Rich Text Editing ✅
 
 ### All Features Implemented ✅
 
@@ -65,13 +66,15 @@ Interactive web-based cold call script guide for Orcanos sales reps. Helps navig
 
 6. **Admin Panel** ✅
    - ✅ AdminPage (manage scripts, options, handlers, narration)
-   - ✅ EditScriptModal (edit step content, tips, timers)
-   - ✅ EditOptionModal (edit step decision options)
-   - ✅ CreateOptionModal (create new step options with branching)
-   - ✅ EditHandlerModal (edit resistance handler responses)
+   - ✅ EditScriptModal (edit with rich text formatting)
+   - ✅ EditOptionModal (edit with rich text formatting)
+   - ✅ CreateOptionModal (create new step options with formatting)
+   - ✅ CreateScriptModal (create new steps with full formatting)
+   - ✅ EditHandlerModal (edit responses with formatting)
    - ✅ Dynamic Voice Selector (loads voices from ElevenLabs API)
    - ✅ Narration buttons with individual state management
    - ✅ Live database updates
+   - ✅ Rich text formatting (bold, italic, underline, colors, highlights, lists, code blocks)
 
 7. **Database** ✅
    - ✅ Schema: 5 tables (users, calls, call_scripts, resistance_handlers, step_options)
@@ -100,11 +103,23 @@ Interactive web-based cold call script guide for Orcanos sales reps. Helps navig
 - ✅ **Natural Text Wrapping** — Scripts display with proper formatting
 - ✅ **7-Step Cold Call Flow** — Complete from introduction to close
 
+### Phase 3.1 Highlights — Rich Text Editing ✅
+
+- ✅ **Rich Text Editor** — React-Quill integration with professional formatting toolbar
+- ✅ **Text Formatting** — Bold, italic, underline, strikethrough, code blocks, blockquotes
+- ✅ **Visual Styling** — Headers (H1, H2), ordered/unordered lists, text colors, background highlights
+- ✅ **Admin Editing** — All script and handler fields support rich formatting
+- ✅ **Live Script Editing** — Edit scripts during calls with ✏️ button (green icon)
+- ✅ **Create New Steps** — Add new steps to the call flow from admin panel
+- ✅ **Toast Notifications** — On-screen feedback instead of popup alerts (success, error, warning)
+- ✅ **HTML Rendering** — Formatted scripts display with proper styling and safety
+- ✅ **Backward Compatible** — Plain text scripts still display correctly
+
 ---
 
 ## Admin Panel Features
 
-The Admin Panel (`/admin`) allows editing all scripts, options, handlers, and configuring narration in real-time.
+The Admin Panel (`/admin`) allows editing all scripts, options, handlers, and configuring narration in real-time with rich text formatting.
 
 ### Voice Selection
 - Dynamic dropdown showing all ElevenLabs voices
@@ -114,20 +129,38 @@ The Admin Panel (`/admin`) allows editing all scripts, options, handlers, and co
 
 ### Edit Scripts
 - View all 7 call steps
-- Edit: title, goal, script text, delivery tip, timers
+- Edit with rich text formatting: title, goal, script text, delivery tip, timers
+- Formatting toolbar: bold, italic, underline, colors, highlights, lists, code blocks
 - Changes saved immediately to database
+- Live updates reflected in call screen
+
+### Create New Steps
+- ✅ **+ Create New Step** button in Scripts tab
+- Auto-calculates next step number
+- Full rich text editing support
+- Includes Path A/B fields for step 4
+- Immediately available for use in calls
 
 ### Manage Step Options
 - View options for each step
 - Create new options with label, content, next step
-- Edit existing options
+- Rich text formatting for option content
+- Edit existing options with live updates
 - Delete options
 - Options can converge to same next step (decision tree)
 
 ### Edit Resistance Handlers
 - View 3 resistance handler templates
-- Edit: title and response text
+- Edit with rich text formatting: title and response text
+- Professional formatting for objection responses
 - Changes saved immediately
+
+### Live Editing During Calls
+- ✏️ **Edit** button (green icon) in CallScreen
+- Edit current step script while on the call
+- Rich text formatting available
+- Changes save immediately
+- Script updates reflected in real-time
 
 ---
 
@@ -139,8 +172,10 @@ The Admin Panel (`/admin`) allows editing all scripts, options, handlers, and co
 4. **Styling:** Tailwind CSS (utility-first)
 5. **Routing:** React Router v6
 6. **TTS:** ElevenLabs API (professional quality)
-7. **Branching:** Flexible decision tree via step_options table
-8. **Error Handling:** Try/catch + user feedback
+7. **Rich Text:** React-Quill (industry standard, lightweight)
+8. **Branching:** Flexible decision tree via step_options table
+9. **Notifications:** Toast system (non-blocking feedback)
+10. **Error Handling:** Try/catch + toast notifications
 
 ---
 
@@ -155,6 +190,36 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 # ElevenLabs
 VITE_ELEVENLABS_API_KEY=sk_your-api-key
 ```
+
+## Database Setup — RLS Policies Required
+
+⚠️ **IMPORTANT:** To enable script creation/editing, add these RLS policies to Supabase:
+
+```sql
+-- Allow authenticated users to insert/update/delete scripts
+CREATE POLICY "Authenticated users can insert call_scripts"
+  ON call_scripts FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "Authenticated users can update call_scripts"
+  ON call_scripts FOR UPDATE USING (auth.role() = 'authenticated')
+  WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "Authenticated users can delete call_scripts"
+  ON call_scripts FOR DELETE USING (auth.role() = 'authenticated');
+
+-- Same for resistance_handlers
+CREATE POLICY "Authenticated users can insert resistance_handlers"
+  ON resistance_handlers FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "Authenticated users can update resistance_handlers"
+  ON resistance_handlers FOR UPDATE USING (auth.role() = 'authenticated')
+  WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "Authenticated users can delete resistance_handlers"
+  ON resistance_handlers FOR DELETE USING (auth.role() = 'authenticated');
+```
+
+Run these in your Supabase SQL editor to enable admin editing.
 
 ---
 
@@ -206,10 +271,12 @@ npm run build
 ## Next Steps
 
 - [x] Phase 3: Admin Panel + Decision Tree + Narration ✅ COMPLETE
-- [ ] Phase 4: Code review & polish
-- [ ] Phase 5: Automated tests
-- [ ] Phase 6: Vercel deployment
-- [ ] Phase 7: QA & launch
+- [x] Phase 3.1: Rich Text Editing + Live Script Editing ✅ COMPLETE
+- [ ] Phase 4: RLS Policies Setup (INSERT/UPDATE/DELETE permissions)
+- [ ] Phase 5: Code review & polish
+- [ ] Phase 6: Automated tests
+- [ ] Phase 7: Vercel deployment
+- [ ] Phase 8: QA & launch
 
 ---
 
@@ -222,9 +289,11 @@ cold-call/
 │   │   ├── Auth/ (LoginForm, SignupForm)
 │   │   ├── Call/ (CallScreen, ScriptDisplay, Drawer, BranchingScreen, PostCallCapture, DecisionScreen)
 │   │   ├── Dashboard/ (Dashboard, MetricsCard, CallHistory, CallDetailModal)
+│   │   ├── Editor/ (RichTextEditor)
+│   │   ├── Toast/ (ToastContainer)
 │   │   └── Layout/ (Header, ProtectedRoute)
-│   ├── context/ (AuthContext, CallContext)
-│   ├── hooks/ (useAuth, useCall, useScripts)
+│   ├── context/ (AuthContext, CallContext, ToastContext)
+│   ├── hooks/ (useAuth, useCall, useScripts, useToast)
 │   ├── lib/ (supabase.js)
 │   ├── pages/ (LoginPage, Home, CallPage, DashboardPage, AdminPage)
 │   ├── App.jsx
@@ -254,7 +323,15 @@ cold-call/
 
 ## Version History
 
-### v0.2.0 (Current)
+### v0.3.0 (Current)
+- ✅ Rich text editing with React-Quill (bold, italic, underline, colors, highlights, lists, code)
+- ✅ Live script editing during calls (✏️ button)
+- ✅ Create new steps from admin panel
+- ✅ Toast notifications (success, error, warning)
+- ✅ HTML content rendering with safety
+- ✅ Backward compatible with plain text
+
+### v0.2.0
 - ✅ Decision tree system with step_options
 - ✅ Admin panel for full configuration
 - ✅ ElevenLabs TTS integration
@@ -268,6 +345,6 @@ cold-call/
 
 ---
 
-**Last Updated:** 2026-06-09  
+**Last Updated:** 2026-06-10  
 **Project Lead:** Claude AI  
 **Repository:** https://github.com/zoharp/cold-call

@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { useToast } from '../hooks/useToast'
+import { RichTextEditor } from '../components/Editor/RichTextEditor'
 import { supabase } from '../lib/supabase'
 
 export function AdminPage() {
   const { user } = useAuth()
+  const { addToast } = useToast()
   const [scripts, setScripts] = useState([])
   const [handlers, setHandlers] = useState([])
   const [options, setOptions] = useState([])
@@ -45,6 +48,7 @@ export function AdminPage() {
       }
     } catch (error) {
       console.error('Error loading voices:', error)
+      addToast('Failed to load voices', 'error')
     }
   }
 
@@ -59,7 +63,7 @@ export function AdminPage() {
     }
 
     if (!narrationVoice) {
-      alert('Please select a voice first')
+      addToast('Please select a voice first', 'warning')
       return
     }
 
@@ -86,7 +90,7 @@ export function AdminPage() {
       )
 
       if (response.status === 402) {
-        alert('ElevenLabs: Out of credits. Add payment method.')
+        addToast('ElevenLabs: Out of credits. Add payment method.', 'error')
         setSpeakingScriptId(null)
         return
       }
@@ -113,7 +117,7 @@ export function AdminPage() {
     } catch (error) {
       console.error('TTS Error:', error)
       setSpeakingScriptId(null)
-      alert('Error: ' + error.message)
+      addToast('Error: ' + error.message, 'error')
     }
   }
 
@@ -166,10 +170,10 @@ export function AdminPage() {
 
       setOptions(options.map(o => o.id === option.id ? option : o))
       setEditingOption(null)
-      alert('Option updated!')
+      addToast('Option updated!', 'success')
     } catch (err) {
       console.error('Error updating option:', err)
-      alert('Error updating option')
+      addToast('Error updating option', 'error')
     }
   }
 
@@ -189,10 +193,10 @@ export function AdminPage() {
 
       setCreatingOption(false)
       await loadOptionsForStep(newOption.step_id)
-      alert('Option created!')
+      addToast('Option created!', 'success')
     } catch (err) {
       console.error('Error creating option:', err)
-      alert('Error creating option')
+      addToast('Error creating option', 'error')
     }
   }
 
@@ -216,10 +220,10 @@ export function AdminPage() {
 
       setScripts(scripts.map(s => s.id === script.id ? script : s))
       setEditingScript(null)
-      alert('Script updated!')
+      addToast('Script updated!', 'success')
     } catch (err) {
       console.error('Error updating script:', err)
-      alert('Error updating script')
+      addToast('Error updating script', 'error')
     }
   }
 
@@ -237,10 +241,10 @@ export function AdminPage() {
 
       setHandlers(handlers.map(h => h.id === handler.id ? handler : h))
       setEditingHandler(null)
-      alert('Handler updated!')
+      addToast('Handler updated!', 'success')
     } catch (err) {
       console.error('Error updating handler:', err)
-      alert('Error updating handler')
+      addToast('Error updating handler', 'error')
     }
   }
 
@@ -264,10 +268,10 @@ export function AdminPage() {
 
       setCreatingScript(false)
       await loadData()
-      alert('Step created!')
+      addToast('Step created!', 'success')
     } catch (err) {
       console.error('Error creating script:', err)
-      alert('Error creating script')
+      addToast('Error creating script', 'error')
     }
   }
 
@@ -507,6 +511,7 @@ export function AdminPage() {
           script={editingScript}
           onSave={updateScript}
           onClose={() => setEditingScript(null)}
+          addToast={addToast}
         />
       )}
 
@@ -516,6 +521,7 @@ export function AdminPage() {
           handler={editingHandler}
           onSave={updateHandler}
           onClose={() => setEditingHandler(null)}
+          addToast={addToast}
         />
       )}
 
@@ -526,6 +532,7 @@ export function AdminPage() {
           scripts={scripts}
           onSave={updateOption}
           onClose={() => setEditingOption(null)}
+          addToast={addToast}
         />
       )}
 
@@ -536,6 +543,7 @@ export function AdminPage() {
           scripts={scripts}
           onCreate={createOption}
           onClose={() => setCreatingOption(false)}
+          addToast={addToast}
         />
       )}
 
@@ -545,18 +553,23 @@ export function AdminPage() {
           scripts={scripts}
           onCreate={createScript}
           onClose={() => setCreatingScript(false)}
+          addToast={addToast}
         />
       )}
     </div>
   )
 }
 
-function EditScriptModal({ script, onSave, onClose }) {
+function EditScriptModal({ script, onSave, onClose, addToast }) {
   const [formData, setFormData] = useState(script)
   const [saving, setSaving] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!formData.step_title.trim() || !formData.script_text.trim()) {
+      addToast('Please fill in all required fields', 'warning')
+      return
+    }
     setSaving(true)
     await onSave(formData)
     setSaving(false)
@@ -605,16 +618,15 @@ function EditScriptModal({ script, onSave, onClose }) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Script Text
             </label>
-            <textarea
+            <RichTextEditor
               value={formData.script_text}
-              onChange={(e) =>
-                setFormData({ ...formData, script_text: e.target.value })
+              onChange={(content) =>
+                setFormData({ ...formData, script_text: content })
               }
-              rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+              placeholder="Enter script with formatting..."
             />
           </div>
 
@@ -670,29 +682,27 @@ function EditScriptModal({ script, onSave, onClose }) {
           {script.step_number === 4 && (
             <>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Path A Content
                 </label>
-                <textarea
+                <RichTextEditor
                   value={formData.path_a_content || ''}
-                  onChange={(e) =>
-                    setFormData({ ...formData, path_a_content: e.target.value })
+                  onChange={(content) =>
+                    setFormData({ ...formData, path_a_content: content })
                   }
-                  rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+                  placeholder="Enter Path A script..."
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Path B Content
                 </label>
-                <textarea
+                <RichTextEditor
                   value={formData.path_b_content || ''}
-                  onChange={(e) =>
-                    setFormData({ ...formData, path_b_content: e.target.value })
+                  onChange={(content) =>
+                    setFormData({ ...formData, path_b_content: content })
                   }
-                  rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+                  placeholder="Enter Path B script..."
                 />
               </div>
             </>
@@ -720,12 +730,16 @@ function EditScriptModal({ script, onSave, onClose }) {
   )
 }
 
-function EditHandlerModal({ handler, onSave, onClose }) {
+function EditHandlerModal({ handler, onSave, onClose, addToast }) {
   const [formData, setFormData] = useState(handler)
   const [saving, setSaving] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!formData.title.trim() || !formData.response_text.trim()) {
+      addToast('Please fill in all required fields', 'warning')
+      return
+    }
     setSaving(true)
     await onSave(formData)
     setSaving(false)
@@ -760,16 +774,15 @@ function EditHandlerModal({ handler, onSave, onClose }) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Response Text
             </label>
-            <textarea
+            <RichTextEditor
               value={formData.response_text}
-              onChange={(e) =>
-                setFormData({ ...formData, response_text: e.target.value })
+              onChange={(content) =>
+                setFormData({ ...formData, response_text: content })
               }
-              rows={6}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+              placeholder="Enter response with formatting..."
             />
           </div>
 
@@ -795,12 +808,16 @@ function EditHandlerModal({ handler, onSave, onClose }) {
   )
 }
 
-function EditOptionModal({ option, scripts, onSave, onClose }) {
+function EditOptionModal({ option, scripts, onSave, onClose, addToast }) {
   const [formData, setFormData] = useState(option)
   const [saving, setSaving] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!formData.option_label.trim() || !formData.option_content.trim()) {
+      addToast('Please fill in all required fields', 'warning')
+      return
+    }
     setSaving(true)
     await onSave(formData)
     setSaving(false)
@@ -835,16 +852,15 @@ function EditOptionModal({ option, scripts, onSave, onClose }) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Option Content (script text for this path)
             </label>
-            <textarea
+            <RichTextEditor
               value={formData.option_content}
-              onChange={(e) =>
-                setFormData({ ...formData, option_content: e.target.value })
+              onChange={(content) =>
+                setFormData({ ...formData, option_content: content })
               }
-              rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+              placeholder="Enter script content with formatting..."
             />
           </div>
 
@@ -893,7 +909,7 @@ function EditOptionModal({ option, scripts, onSave, onClose }) {
   )
 }
 
-function CreateOptionModal({ stepId, scripts, onCreate, onClose }) {
+function CreateOptionModal({ stepId, scripts, onCreate, onClose, addToast }) {
   const [formData, setFormData] = useState({
     option_label: '',
     option_content: '',
@@ -904,7 +920,7 @@ function CreateOptionModal({ stepId, scripts, onCreate, onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!formData.option_label.trim()) {
-      alert('Please enter an option label')
+      addToast('Please enter an option label', 'warning')
       return
     }
     setSaving(true)
@@ -945,17 +961,15 @@ function CreateOptionModal({ stepId, scripts, onCreate, onClose }) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Option Content (script text for this choice)
             </label>
-            <textarea
+            <RichTextEditor
               value={formData.option_content}
-              onChange={(e) =>
-                setFormData({ ...formData, option_content: e.target.value })
+              onChange={(content) =>
+                setFormData({ ...formData, option_content: content })
               }
-              placeholder="Enter the script text that will show when this option is selected"
-              rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 font-mono text-sm"
+              placeholder="Enter the script text that will show when this option is selected..."
             />
           </div>
 
@@ -989,6 +1003,205 @@ function CreateOptionModal({ stepId, scripts, onCreate, onClose }) {
               className="flex-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 font-medium"
             >
               {saving ? 'Creating...' : 'Create Option'}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 bg-gray-300 text-gray-900 rounded-lg hover:bg-gray-400 font-medium"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function CreateScriptModal({ scripts, onCreate, onClose, addToast }) {
+  const maxStepNumber = scripts.length > 0 ? Math.max(...scripts.map(s => s.step_number)) : 0
+  const [formData, setFormData] = useState({
+    step_number: maxStepNumber + 1,
+    step_title: '',
+    goal: '',
+    script_text: '',
+    delivery_tip: '',
+    timer_seconds_min: 30,
+    timer_seconds_max: 60,
+    path_a_content: '',
+    path_b_content: '',
+  })
+  const [saving, setSaving] = useState(false)
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (!formData.step_title.trim() || !formData.script_text.trim()) {
+      addToast('Please enter step title and script text', 'warning')
+      return
+    }
+    setSaving(true)
+    await onCreate(formData)
+    setSaving(false)
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg max-w-2xl w-full max-h-96 overflow-y-auto">
+        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+          <h2 className="text-xl font-bold">Create New Step</h2>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 text-2xl"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Step Number
+              </label>
+              <input
+                type="number"
+                value={formData.step_number}
+                onChange={(e) =>
+                  setFormData({ ...formData, step_number: parseInt(e.target.value) })
+                }
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Step Title
+              </label>
+              <input
+                type="text"
+                value={formData.step_title}
+                onChange={(e) =>
+                  setFormData({ ...formData, step_title: e.target.value })
+                }
+                placeholder="e.g., Introduction"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Goal
+            </label>
+            <input
+              type="text"
+              value={formData.goal}
+              onChange={(e) =>
+                setFormData({ ...formData, goal: e.target.value })
+              }
+              placeholder="e.g., Build rapport and context"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Script Text
+            </label>
+            <RichTextEditor
+              value={formData.script_text}
+              onChange={(content) =>
+                setFormData({ ...formData, script_text: content })
+              }
+              placeholder="Enter the script content for this step with formatting..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Delivery Tip
+            </label>
+            <input
+              type="text"
+              value={formData.delivery_tip}
+              onChange={(e) =>
+                setFormData({ ...formData, delivery_tip: e.target.value })
+              }
+              placeholder="e.g., Speak confidently"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Timer Min (sec)
+              </label>
+              <input
+                type="number"
+                value={formData.timer_seconds_min}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    timer_seconds_min: parseInt(e.target.value),
+                  })
+                }
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Timer Max (sec)
+              </label>
+              <input
+                type="number"
+                value={formData.timer_seconds_max}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    timer_seconds_max: parseInt(e.target.value),
+                  })
+                }
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+          </div>
+
+          {formData.step_number === 4 && (
+            <>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Path A Content (optional)
+                </label>
+                <RichTextEditor
+                  value={formData.path_a_content}
+                  onChange={(content) =>
+                    setFormData({ ...formData, path_a_content: content })
+                  }
+                  placeholder="Script content for Path A..."
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Path B Content (optional)
+                </label>
+                <RichTextEditor
+                  value={formData.path_b_content}
+                  onChange={(content) =>
+                    setFormData({ ...formData, path_b_content: content })
+                  }
+                  placeholder="Script content for Path B..."
+                />
+              </div>
+            </>
+          )}
+
+          <div className="flex gap-3 pt-4">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 font-medium"
+            >
+              {saving ? 'Creating...' : 'Create Step'}
             </button>
             <button
               type="button"

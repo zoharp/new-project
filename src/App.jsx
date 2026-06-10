@@ -1,6 +1,8 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { CallProvider } from './context/CallContext'
+import { ToastProvider } from './context/ToastContext'
+import { ToastContainer } from './components/Toast/ToastContainer'
 import { Header } from './components/Layout/Header'
 import { ProtectedRoute } from './components/Layout/ProtectedRoute'
 import { LoginPage } from './pages/LoginPage'
@@ -17,9 +19,11 @@ function App() {
     <Router>
       <AuthProvider>
         <CallProvider>
-          <div className="min-h-screen bg-gray-50">
-            <Header />
-            <Routes>
+          <ToastProvider>
+            <div className="min-h-screen bg-gray-50">
+              <Header />
+              <ToastContainer />
+              <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route
                 path="/"
@@ -78,7 +82,8 @@ function App() {
                 }
               />
             </Routes>
-          </div>
+            </div>
+          </ToastProvider>
         </CallProvider>
       </AuthProvider>
     </Router>

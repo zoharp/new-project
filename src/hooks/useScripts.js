@@ -41,11 +41,26 @@ export function useScripts() {
     return scripts.find(s => s.step_number === stepNumber)
   }
 
+  const refreshScripts = async () => {
+    try {
+      const { data: scriptsData, error: scriptsError } = await supabase
+        .from('call_scripts')
+        .select('*')
+        .order('step_number', { ascending: true })
+
+      if (scriptsError) throw scriptsError
+      setScripts(scriptsData || [])
+    } catch (err) {
+      console.error('Error refreshing scripts:', err)
+    }
+  }
+
   return {
     scripts,
     handlers,
     loading,
     error,
     getScriptByStep,
+    refreshScripts,
   }
 }
