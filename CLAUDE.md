@@ -20,6 +20,12 @@ Interactive web-based cold call script guide for Orcanos sales reps. Helps navig
 
 ---
 
+## Current versions (update after every bump)
+- **Frontend:** `0.3.0`
+- **Backend:** `0.3.0` (Supabase)
+
+---
+
 ## Current Status — Phase 3.1: Rich Text Editing ✅
 
 ### All Features Implemented ✅
