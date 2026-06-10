@@ -447,30 +447,37 @@ export function AdminPage() {
                     + Add Option
                   </button>
                 </div>
-                {options.map(option => (
-                  <div
-                    key={option.id}
-                    className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md transition-shadow"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <p className="font-semibold text-gray-900">{option.option_label}</p>
-                        <p className="text-sm text-gray-600 mt-2 line-clamp-2">
-                          {option.option_content}
-                        </p>
-                        <p className="text-xs text-gray-500 mt-2">
-                          Routes to: <span className="font-semibold">Step {scripts.find(s => s.id === option.next_step_id)?.step_number || '—'}</span> {scripts.find(s => s.id === option.next_step_id)?.step_title && `(${scripts.find(s => s.id === option.next_step_id)?.step_title})`}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => setEditingOption(option)}
-                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium"
-                      >
-                        Edit
-                      </button>
-                    </div>
+                {options.length === 0 ? (
+                  <div className="bg-gray-50 rounded-lg border-2 border-dashed border-gray-300 p-8 text-center">
+                    <p className="text-gray-600 mb-4">No decision options yet for this step.</p>
+                    <p className="text-sm text-gray-500">Create one to add branching logic at this step.</p>
                   </div>
-                ))}
+                ) : (
+                  options.map(option => (
+                    <div
+                      key={option.id}
+                      className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md transition-shadow"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <p className="font-semibold text-gray-900">{option.option_label}</p>
+                          <p className="text-sm text-gray-600 mt-2 line-clamp-2">
+                            {option.option_content}
+                          </p>
+                          <p className="text-xs text-gray-500 mt-2">
+                            Routes to: <span className="font-semibold">Step {scripts.find(s => s.id === option.next_step_id)?.step_number || '—'}</span> {scripts.find(s => s.id === option.next_step_id)?.step_title && `(${scripts.find(s => s.id === option.next_step_id)?.step_title})`}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => setEditingOption(option)}
+                          className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             )}
           </div>
