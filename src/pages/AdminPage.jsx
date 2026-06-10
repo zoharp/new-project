@@ -13,6 +13,7 @@ export function AdminPage() {
   const [editingOption, setEditingOption] = useState(null)
   const [selectedStepForOptions, setSelectedStepForOptions] = useState(null)
   const [creatingOption, setCreatingOption] = useState(false)
+  const [creatingScript, setCreatingScript] = useState(false)
   const [activeTab, setActiveTab] = useState('scripts')
 
   // Narration settings
@@ -243,10 +244,37 @@ export function AdminPage() {
     }
   }
 
+  const createScript = async (newScript) => {
+    try {
+      const { error } = await supabase
+        .from('call_scripts')
+        .insert({
+          step_number: newScript.step_number,
+          step_title: newScript.step_title,
+          goal: newScript.goal,
+          script_text: newScript.script_text,
+          delivery_tip: newScript.delivery_tip,
+          timer_seconds_min: newScript.timer_seconds_min,
+          timer_seconds_max: newScript.timer_seconds_max,
+          path_a_content: newScript.path_a_content || null,
+          path_b_content: newScript.path_b_content || null,
+        })
+
+      if (error) throw error
+
+      setCreatingScript(false)
+      await loadData()
+      alert('Step created!')
+    } catch (err) {
+      console.error('Error creating script:', err)
+      alert('Error creating script')
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-16 z-10">
+      <div className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-bold text-gray-900">Admin Panel</h1>
           <p className="text-sm text-gray-600 mt-1">Edit call scripts, tips, and resistance handlers</p>
@@ -319,6 +347,14 @@ export function AdminPage() {
         {/* Scripts Tab */}
         {activeTab === 'scripts' && (
           <div className="space-y-4">
+            <div className="flex justify-end mb-4">
+              <button
+                onClick={() => setCreatingScript(true)}
+                className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 font-medium"
+              >
+                + Create New Step
+              </button>
+            </div>
             {loading ? (
               <div className="text-center py-8">Loading...</div>
             ) : (
@@ -500,6 +536,15 @@ export function AdminPage() {
           scripts={scripts}
           onCreate={createOption}
           onClose={() => setCreatingOption(false)}
+        />
+      )}
+
+      {/* Create Script Modal */}
+      {creatingScript && (
+        <CreateScriptModal
+          scripts={scripts}
+          onCreate={createScript}
+          onClose={() => setCreatingScript(false)}
         />
       )}
     </div>
