@@ -432,9 +432,14 @@ export function AdminPage() {
             {selectedStepForOptions && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    Options for Step {scripts.find(s => s.id === selectedStepForOptions)?.step_number}
-                  </h3>
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      Options for Step {scripts.find(s => s.id === selectedStepForOptions)?.step_number}: {scripts.find(s => s.id === selectedStepForOptions)?.step_title}
+                    </h3>
+                    <p className="text-sm text-gray-600 mt-1">
+                      {scripts.find(s => s.id === selectedStepForOptions)?.goal}
+                    </p>
+                  </div>
                   <button
                     onClick={() => setCreatingOption(true)}
                     className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 font-medium"
@@ -454,7 +459,7 @@ export function AdminPage() {
                           {option.option_content}
                         </p>
                         <p className="text-xs text-gray-500 mt-2">
-                          Next Step: {scripts.find(s => s.id === option.next_step_id)?.step_title || 'End'}
+                          Routes to: <span className="font-semibold">Step {scripts.find(s => s.id === option.next_step_id)?.step_number || '—'}</span> {scripts.find(s => s.id === option.next_step_id)?.step_title && `(${scripts.find(s => s.id === option.next_step_id)?.step_title})`}
                         </p>
                       </div>
                       <button
