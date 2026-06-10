@@ -213,6 +213,7 @@ export function AdminPage() {
           timer_seconds_max: script.timer_seconds_max,
           path_a_content: script.path_a_content,
           path_b_content: script.path_b_content,
+          next_step_id: script.next_step_id,
         })
         .eq('id', script.id)
 
@@ -521,6 +522,7 @@ export function AdminPage() {
       {editingScript && (
         <EditScriptModal
           script={editingScript}
+          scripts={scripts}
           onSave={updateScript}
           onClose={() => setEditingScript(null)}
           addToast={addToast}
@@ -572,7 +574,7 @@ export function AdminPage() {
   )
 }
 
-function EditScriptModal({ script, onSave, onClose, addToast }) {
+function EditScriptModal({ script, scripts, onSave, onClose, addToast }) {
   const [formData, setFormData] = useState(script)
   const [saving, setSaving] = useState(false)
 
@@ -719,6 +721,31 @@ function EditScriptModal({ script, onSave, onClose, addToast }) {
               </div>
             </>
           )}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Default Next Step (if no branching options)
+            </label>
+            <select
+              value={formData.next_step_id || ''}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  next_step_id: e.target.value ? parseInt(e.target.value) : null,
+                })
+              }
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">None (End Call)</option>
+              {scripts
+                .filter((s) => s.id !== script.id)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    Step {s.step_number}: {s.step_title}
+                  </option>
+                ))}
+            </select>
+          </div>
 
           <div className="flex gap-3 pt-4">
             <button

@@ -46,14 +46,20 @@ export function CallScreen() {
   const nextScript = currentStep < 7 ? getScriptByStep(currentStep + 1) : null
 
   const handleNext = () => {
-    if (currentStep === 3) {
-      // Step 3 → Show branching screen
-      navigate(`/call/${callId}/branch`)
-    } else if (currentStep === 7) {
-      // Step 7 → Show post-call capture
+    if (currentStep === 7) {
       navigate(`/call/${callId}/capture`)
-    } else if (currentStep < 7) {
-      setCurrentStep(currentStep + 1)
+    } else if (currentStep === 3) {
+      // Step 3 → Show branching screen (legacy: Step 4 Path A/B)
+      navigate(`/call/${callId}/branch`)
+    } else {
+      // Use next_step_id from database
+      const nextStepId = script?.next_step_id
+      if (nextStepId) {
+        const nextScript = scripts.find(s => s.id === nextStepId)
+        if (nextScript) {
+          setCurrentStep(nextScript.step_number)
+        }
+      }
     }
   }
 
