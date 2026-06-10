@@ -19,7 +19,7 @@ export function AdminPage() {
   const [narrationVoice, setNarrationVoice] = useState(() => {
     return localStorage.getItem('narrationVoice') || ''
   })
-  const [speaking, setSpeaking] = useState(false)
+  const [speakingScriptId, setSpeakingScriptId] = useState(null)
   const audioRef = useRef(null)
   const [availableVoices, setAvailableVoices] = useState([])
 
@@ -48,22 +48,21 @@ export function AdminPage() {
   }
 
 
-  const speakText = async (text) => {
-    // Stop if currently playing
-    if (audioRef.current && speaking) {
+  const speakText = async (text, scriptId) => {
+    // Stop if this script is currently playing
+    if (audioRef.current && speakingScriptId === scriptId) {
       audioRef.current.pause()
       audioRef.current = null
-      setSpeaking(false)
+      setSpeakingScriptId(null)
       return
     }
 
     if (!narrationVoice) {
       alert('Please select a voice first')
-      setSpeaking(false)
       return
     }
 
-    setSpeaking(true)
+    setSpeakingScriptId(scriptId)
 
     try {
       const response = await fetch(
@@ -87,7 +86,7 @@ export function AdminPage() {
 
       if (response.status === 402) {
         alert('ElevenLabs: Out of credits. Add payment method.')
-        setSpeaking(false)
+        setSpeakingScriptId(null)
         return
       }
 
@@ -101,18 +100,18 @@ export function AdminPage() {
       audioRef.current = audio
 
       audio.onended = () => {
-        setSpeaking(false)
+        setSpeakingScriptId(null)
         URL.revokeObjectURL(audioUrl)
         audioRef.current = null
       }
       audio.onerror = () => {
-        setSpeaking(false)
+        setSpeakingScriptId(null)
         audioRef.current = null
       }
       audio.play()
     } catch (error) {
       console.error('TTS Error:', error)
-      setSpeaking(false)
+      setSpeakingScriptId(null)
       alert('Error: ' + error.message)
     }
   }
@@ -340,15 +339,15 @@ export function AdminPage() {
                     </div>
                     <div className="flex gap-2">
                       <button
-                        onClick={() => speakText(script.script_text)}
+                        onClick={() => speakText(script.script_text, script.id)}
                         className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                          speaking
+                          speakingScriptId === script.id
                             ? 'bg-red-500 text-white hover:bg-red-600'
                             : 'bg-purple-500 text-white hover:bg-purple-600'
                         }`}
                         title="Play narration"
                       >
-                        {speaking ? '⏹️' : '🔊'}
+                        {speakingScriptId === script.id ? '⏹️' : '🔊'}
                       </button>
                       <button
                         onClick={() => setEditingScript(script)}
