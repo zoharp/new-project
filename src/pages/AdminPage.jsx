@@ -17,14 +17,35 @@ export function AdminPage() {
 
   // Narration settings
   const [narrationVoice, setNarrationVoice] = useState(() => {
-    return localStorage.getItem('narrationVoice') || 'female'
+    return localStorage.getItem('narrationVoice') || ''
   })
   const [speaking, setSpeaking] = useState(false)
   const audioRef = useRef(null)
+  const [availableVoices, setAvailableVoices] = useState([])
 
   useEffect(() => {
     loadData()
+    loadVoices()
   }, [])
+
+  const loadVoices = async () => {
+    try {
+      const response = await fetch(
+        'https://api.elevenlabs.io/v1/voices',
+        {
+          headers: {
+            'xi-api-key': import.meta.env.VITE_ELEVENLABS_API_KEY,
+          },
+        }
+      )
+      if (response.ok) {
+        const data = await response.json()
+        setAvailableVoices(data.voices || [])
+      }
+    } catch (error) {
+      console.error('Error loading voices:', error)
+    }
+  }
 
 
   const speakText = async (text) => {
@@ -36,16 +57,17 @@ export function AdminPage() {
       return
     }
 
+    if (!narrationVoice) {
+      alert('Please select a voice first')
+      setSpeaking(false)
+      return
+    }
+
     setSpeaking(true)
 
     try {
-      const voiceIds = {
-        female: '21m00Tcm4TlvDq8ikWAM', // Rachel
-        male: 'pNInz6obpgDQGcFmaJgB', // Adam
-      }
-
       const response = await fetch(
-        `https://api.elevenlabs.io/v1/text-to-speech/${voiceIds[narrationVoice]}`,
+        `https://api.elevenlabs.io/v1/text-to-speech/${narrationVoice}`,
         {
           method: 'POST',
           headers: {
@@ -235,7 +257,7 @@ export function AdminPage() {
       {/* Narration Settings */}
       <div className="bg-blue-50 border-b border-blue-200">
         <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">🔊 Narration Voice</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">🔊 Select Narration Voice</h2>
           <div className="flex gap-4 items-center">
             <select
               value={narrationVoice}
@@ -243,12 +265,18 @@ export function AdminPage() {
                 setNarrationVoice(e.target.value)
                 localStorage.setItem('narrationVoice', e.target.value)
               }}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="female">Rachel (Female)</option>
-              <option value="male">Adam (Male)</option>
+              <option value="">-- Choose a voice --</option>
+              {availableVoices.map(voice => (
+                <option key={voice.voice_id} value={voice.voice_id}>
+                  {voice.name}
+                </option>
+              ))}
             </select>
-            <p className="text-sm text-gray-600">Voice settings are configured in ElevenLabs dashboard</p>
+            {availableVoices.length === 0 && (
+              <p className="text-sm text-gray-600">Loading voices...</p>
+            )}
           </div>
         </div>
       </div>
