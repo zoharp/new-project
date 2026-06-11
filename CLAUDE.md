@@ -1,7 +1,7 @@
 # Cold Call Guide Tool
 
-**Version:** 0.3.0  
-**Status:** In Development (Phase 3.1: Rich Text Editing + Live Script Editing)  
+**Version:** 0.3.1  
+**Status:** In Development (Phase 3.2: Linear Step Progression + Branching Refactor)  
 **Timeline:** 10 business days (2 weeks)  
 **Team:** 1 Full-Stack Engineer  
 **Repository:** https://github.com/zoharp/cold-call
@@ -21,12 +21,20 @@ Interactive web-based cold call script guide for Orcanos sales reps. Helps navig
 ---
 
 ## Current versions (update after every bump)
-- **Frontend:** `0.3.0`
-- **Backend:** `0.3.0` (Supabase)
+- **Frontend:** `0.3.1`
+- **Backend:** `0.3.1` (Supabase)
 
 ---
 
-## Current Status — Phase 3.1: Rich Text Editing ✅
+## Current Status — Phase 3.2: Linear Step Progression + Branching Refactor ✅
+
+### Phase 3.2 Changes ✅
+- ✅ Added `next_step_id` field to call_scripts table
+- ✅ Set linear progression: Step 1→2, 2→3, 3→4, etc.
+- ✅ Removed dummy "Continue" options from step_options
+- ✅ Admin panel: Added "Default Next Step" dropdown for each step
+- ✅ Call screen: Uses next_step_id for linear progression, shows branching options only when they exist
+- ✅ Support for unlimited steps (not just 7)
 
 ### All Features Implemented ✅
 
@@ -329,7 +337,15 @@ cold-call/
 
 ## Version History
 
-### v0.3.0 (Current)
+### v0.3.1 (Current)
+- ✅ Linear step progression with `next_step_id` field
+- ✅ Removed confusing dummy "Continue" options
+- ✅ Admin panel: "Default Next Step" dropdown for each step
+- ✅ Branching logic: Options only show when they exist
+- ✅ Support for unlimited steps (Step 1-9+)
+- ✅ Cleaner UI separation: Scripts vs. Branching Options
+
+### v0.3.0
 - ✅ Rich text editing with React-Quill (bold, italic, underline, colors, highlights, lists, code)
 - ✅ Live script editing during calls (✏️ button)
 - ✅ Create new steps from admin panel

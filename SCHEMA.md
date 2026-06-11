@@ -59,7 +59,7 @@ CREATE TABLE calls (
 ```sql
 CREATE TABLE call_scripts (
   id SERIAL PRIMARY KEY,
-  step_number INTEGER UNIQUE NOT NULL, -- 1-7
+  step_number INTEGER UNIQUE NOT NULL, -- 1-9+
   step_title TEXT NOT NULL,
   goal TEXT,
   script_text TEXT,
@@ -68,6 +68,7 @@ CREATE TABLE call_scripts (
   timer_seconds_max INTEGER,
   path_a_content TEXT, -- Legacy: Path A for Step 4
   path_b_content TEXT, -- Legacy: Path B for Step 4
+  next_step_id INTEGER REFERENCES call_scripts(id) ON DELETE SET NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -75,9 +76,11 @@ CREATE TABLE call_scripts (
 
 **Notes:**
 - Admin-only table (no RLS needed, all users see same scripts)
-- 7 rows (one per step)
-- path_a_content/path_b_content kept for legacy Step 4 branching
+- Supports unlimited steps (not just 7)
+- **next_step_id:** Default linear progression (e.g., Step 1 → Step 2)
+- **path_a_content/path_b_content:** Legacy, kept for Step 4 branching
 - Modern branching uses step_options table instead
+- If step has options, options override next_step_id
 
 ### step_options
 ```sql
@@ -203,15 +206,10 @@ CREATE POLICY "Users can delete own calls"
 2. No Budget
 3. Already Using Solution
 
-**step_options** (9 rows):
-- Step 1: Continue (→ Step 2)
-- Step 2: Continue (→ Step 3)
-- Step 3: Continue (→ Step 4)
+**step_options** (2 rows - branching only):
 - Step 4: Path A (→ Step 5)
 - Step 4: Path B (→ Step 5)
-- Step 5: Continue (→ Step 6)
-- Step 6: Continue (→ Step 7)
-- Step 7: End Call (→ NULL)
+- **Note:** Linear progression (1→2, 2→3, etc.) now uses `next_step_id` field in call_scripts table, not options
 
 ---
 
