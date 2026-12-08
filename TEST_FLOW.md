@@ -1,17 +1,17 @@
 # Manual Test Flow — PDF Scripts Integration
 
 **Status:** Ready for Testing  
-**App URL:** http://localhost:3001  
-**Database:** Updated with 7 new scripts + 3 resistance handlers
+**App URL:** http://localhost:3000 (`run_dev.bat` or `npm run dev`)  
+**Database:** Local SQLite `data/coldcall.db` (v0.4.0) — seeded automatically on first start
 
 ---
 
 ## Pre-Test Checklist
 
-- ✅ Dev server running on port 3001
-- ✅ Database updated with new scripts (7 steps from PDF)
+- ✅ App running on port 3000
+- ✅ `data/coldcall.db` created (seeded with the script steps and handlers)
 - ✅ Code changes deployed (Home form, BranchingScreen optional field, 7-step logic)
-- ✅ Supabase credentials in .env
+- ✅ `VITE_ELEVENLABS_API_KEY` in .env (for narration). No database credentials needed.
 
 ---
 

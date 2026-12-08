@@ -1,5 +1,7 @@
 # Database Setup — Cold Call Guide Tool Phase 1
 
+> **Historical (v0.1–0.3).** Since v0.4.0 the app uses a local SQLite database — no Supabase. See SCHEMA.md and DEPLOYMENT.md.
+
 **Status:** Ready to Deploy  
 **Database:** Supabase PostgreSQL  
 **Last Updated:** 2026-06-09

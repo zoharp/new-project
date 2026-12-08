@@ -1,0 +1,175 @@
+{
+  "call_scripts": [
+    {
+      "id": 16,
+      "step_number": 1,
+      "step_title": "Intro",
+      "goal": "Establish your identity cleanly without sounding like a standard sales rep",
+      "script_text": "<p>Hi [Name], this is [Your Name], co-founder of Orcanos. I know you weren't expecting my call, do you have a moment?...</p>",
+      "timer_seconds_min": 5,
+      "timer_seconds_max": 10,
+      "delivery_tip": "Speak slowly and naturally. Avoid overly enthusiastic sales greetings.",
+      "path_a_content": null,
+      "path_b_content": null,
+      "created_at": "2026-06-09T23:03:03.864722+00:00",
+      "next_step_id": 17
+    },
+    {
+      "id": 17,
+      "step_number": 2,
+      "step_title": "The Core Value Proposition & Orientation",
+      "goal": "Give the prospect immediate context so they understand exactly who you are and what your company does",
+      "script_text": "<p>Thank you. I'm personally leading our expansion here in the US, so I'm reaching out to QA leaders <span style=\"color: rgb(17, 24, 39);\">to get a pulse on how teams in the region are balancing their compliance.</span></p><p>We provide a single, unified platform that connects your QMS directly with your product and engineering teams. </p>",
+      "timer_seconds_min": 10,
+      "timer_seconds_max": 20,
+      "delivery_tip": "Be clear and direct. This is one-sentence definition. Don't oversell.",
+      "path_a_content": null,
+      "path_b_content": null,
+      "created_at": "2026-06-09T23:03:03.864722+00:00",
+      "next_step_id": 18
+    },
+    {
+      "id": 18,
+      "step_number": 3,
+      "step_title": "Leading Question - What QMS do you have",
+      "goal": "Turn the pitch into a peer-to-peer consultation and gather immediate intelligence on their setup",
+      "script_text": "<p>Quick question for you: What are you currently running for your eQMS setup?</p>",
+      "timer_seconds_min": 20,
+      "timer_seconds_max": 40,
+      "delivery_tip": "Speak naturally. This is a genuine question, not a pitch. Listen carefully to their answer and take notes.",
+      "path_a_content": null,
+      "path_b_content": null,
+      "created_at": "2026-06-09T23:03:03.864722+00:00",
+      "next_step_id": 19
+    },
+    {
+      "id": 19,
+      "step_number": 4,
+      "step_title": "Talk about the pain in existing QMS",
+      "goal": "Validate their choice and highlight The Isolation Trap and The Customization Tax",
+      "script_text": "<p>Perfect. That’s a very common platform, and it handles basic compliance well. But the reason we built Orcanos is to address two massive headaches I see across the medical device space: <strong>the isolation trap and the customization tax.</strong> First, traditional eQMS systems sit in a silo. They handle documents and some quality processes, but they don't touch actual engineering, design controls, or manufacturing.</p><p><strong>We usually hear from QA teams</strong> that despite spending a fortune on their eQMS, engineers are still stuck using Excel for requirements tracking, sometimes SharePoint for DHFiles, and separate tools for training, complaints, or assets. So highly paid quality engineers end up wasting hours connecting the dots.</p><p><br></p><p>Second, we have seen over the years that processes constantly evolve. With legacy systems, every time they updated an SOP, they had to pay thousands of dollars for slow, expensive external customizations just to tweak a simple form or workflow.</p>",
+      "timer_seconds_min": 40,
+      "timer_seconds_max": 120,
+      "delivery_tip": "Drop your pitch energy. Ask casually, like you're genuinely curious. This is a two-way conversation.",
+      "path_a_content": "<p>Perfect. That’s a common platform, and it handles basic compliance well. But the reason we built Orcanos is to address two massive headaches we see across the medical device space: <strong>the isolation trap and the customization tax.</strong></p><p><span style=\"background-color: rgb(255, 255, 0);\">First</span>, traditional eQMS systems sit in a silo. They handle documents and some quality processes, but they don't touch actual engineering, design controls, or manufacturing. <strong>We usually hear from QA teams</strong> that despite spending a fortune on their eQMS, engineers are still working manually using Excel for requirements tracking, SharePoint for DHFiles, and separate tools for training, or complaints, or assets.</p><p>So highly paid quality engineers end up wasting hours connecting the dots manually.</p><p><span style=\"background-color: rgb(255, 255, 0);\">Second</span>, we always see that processes are constantly evolve. With legacy systems, every time you update an SOP, you have to pay thousands of dollars for slow and expensive external customizations just to tweak a simple form or workflow.</p>",
+      "path_b_content": "<p>Honestly? That is actually great news, and you are in a much stronger strategic position than you think. Usually, growing medical device firms think the next step is to buy a standard, legacy eQMS. And while those systems can handle standard document control and quality processes, they leave your QA and RA engineers completely stranded when it comes to the actual product development side. They don't touch your design controls. You buy one, and your team is still stuck manually managing system requirements, complex traceability matrices, risk management, and V&amp;V inside disconnected Excel spreadsheets and SharePoint folders. On top of that, as your startup grows and your processes change, those systems lock you in. Every time you need to tweak a workflow to fit a new SOP, legacy vendors hit you with massive, expensive customization fees. Does that administrative headache of your engineering team managing requirements in Word, risk in Excel, and files in SharePoint ring a bell, or are you trying to find a way to automate all of that under one roof from the start?</p>",
+      "created_at": "2026-06-09T23:03:03.864722+00:00",
+      "next_step_id": 20
+    },
+    {
+      "id": 20,
+      "step_number": 5,
+      "step_title": "The Consultative Pause",
+      "goal": "Break up the monologue, shift the power dynamic, and get active psychological buy-in",
+      "script_text": "Do you mind if I share a quick, real-world story of how a peer company handled this exact transition?",
+      "timer_seconds_min": 5,
+      "timer_seconds_max": 10,
+      "delivery_tip": "Lower your voice slightly, slow down, and sound casual. Wait for them to say \"Sure\" or \"Go ahead.\"",
+      "path_a_content": null,
+      "path_b_content": null,
+      "created_at": "2026-06-09T23:03:03.864722+00:00",
+      "next_step_id": 21
+    },
+    {
+      "id": 21,
+      "step_number": 6,
+      "step_title": "The Proof",
+      "goal": "Use heavy, aggressive volume metrics and ROI data to prove enterprise-level credibility",
+      "script_text": "We recently deployed our unified architecture for Covaris, a complex medical device division under PerkinElmer. To give you an idea of\r\n  scale, they manage a massive operation: over 500 sellable products, 8,000 active parts, and more than 10,000 controlled documents. They\r\n  were heavily fragmented—running 3 to 4 disconnected legacy systems, and their previous eQMS was meeting only 22% of their actual\r\n  operational needs. It was so bad they were processing over 5,000 manual training events a year just to keep up with minor document\r\n  changes. By migrating their entire ecosystem into our flexible platform, we completely eliminated four full-time positions' worth of\r\n  pure administrative paperwork waste. Their leadership reallocated those 4 FTEs straight back into actual quality engineering and product\r\n  innovation. Because everything was unified, they recently passed four consecutive FDA audits in a ten-day window with zero back-room\r\n  preparation or scrambling—the auditors just viewed the live system.",
+      "timer_seconds_min": 10,
+      "timer_seconds_max": 30,
+      "delivery_tip": "Use real examples and specific numbers. Specificity builds trust.",
+      "path_a_content": null,
+      "path_b_content": null,
+      "created_at": "2026-06-09T23:03:03.864722+00:00",
+      "next_step_id": 22
+    },
+    {
+      "id": 22,
+      "step_number": 7,
+      "step_title": "The Final Soft Hook",
+      "goal": "Secure a peer-to-peer executive briefing, not a sales demo",
+      "script_text": "[Path A] I'm curious—even with your current eQMS setup, are your quality engineers still losing hours managing data across separate\r\n  spreadsheets and folders to bridge those design and manufacturing gaps? [Path B] Since you are looking at how to scale your\r\n  infrastructure right now without drowning in manual paperwork, I'd love to personally share the technical blueprint of how we structured\r\n  that transition. Let's grab a brief, 15-minute introductory conversation next week leader-to-leader, just to put this architecture on\r\n  your radar. How does your calendar look next Tuesday or Thursday?",
+      "timer_seconds_min": 10,
+      "timer_seconds_max": 20,
+      "delivery_tip": "Ask a tailored curiosity question based on their path. Assume they want to meet—give them two options, don't ask if they want to\r\n  meet.",
+      "path_a_content": "I'm curious—even with your current eQMS setup, are your quality engineers still losing hours managing data across separate\r\n  spreadsheets and folders to bridge those design and manufacturing gaps?",
+      "path_b_content": "Since you are looking at how to scale your infrastructure right now without drowning in manual paperwork, I'd love to personally share\r\n  the technical blueprint of how we structured that transition.",
+      "created_at": "2026-06-09T23:03:03.864722+00:00",
+      "next_step_id": null
+    },
+    {
+      "id": 28,
+      "step_number": 8,
+      "step_title": "no qms",
+      "goal": "",
+      "script_text": "@supabase_supabase-js.js?v=b42ac1bd:21253  POST https://jgrndqniabftrmyibvpb.supabase.co/rest/v1/call_scripts 403 (Forbidden)\n(anonymous) @ @supabase_supabase-js.js?v=b42ac1bd:21253\n(anonymous) @ @supabase_supabase-js.js?v=b42ac1bd:21278\nawait in (anonymous)\nexecuteWithRetry @ @supabase_supabase-js.js?v=b42ac1bd:671\nthen @ @supabase_supabase-js.js?v=b42ac1bd:700Understand this error\nAdminPage.jsx:269 Error creating script: {code: '42501', details: null, hint: null, message: 'new row violates row-level security policy for table \"call_scripts\"'}",
+      "timer_seconds_min": 30,
+      "timer_seconds_max": 60,
+      "delivery_tip": "",
+      "path_a_content": null,
+      "path_b_content": null,
+      "created_at": "2026-06-10T00:16:19.454863+00:00",
+      "next_step_id": null
+    },
+    {
+      "id": 29,
+      "step_number": 9,
+      "step_title": "Let them talk - is that happening in your worls",
+      "goal": "Listen",
+      "script_text": "<p>Is that happening in your world?</p><p><br></p><p>Can you tell me more?</p><p><br></p><p>Do you have an example?</p>",
+      "timer_seconds_min": 30,
+      "timer_seconds_max": 60,
+      "delivery_tip": "...",
+      "path_a_content": null,
+      "path_b_content": null,
+      "created_at": "2026-06-10T11:02:53.194537+00:00",
+      "next_step_id": null
+    }
+  ],
+  "resistance_handlers": [
+    {
+      "id": 7,
+      "handler_key": "too_busy",
+      "title": "Too busy / Middle of a major project",
+      "response_text": "I completely respect that. If a QA leader told me they weren't buried in a project, I'd be shocked. But let me challenge that for a\r\n  second: the very reason your engineering team is so busy is likely because they are stuck maintaining 3 or 4 disconnected systems. When\r\n  we took Covaris over to a single platform, we permanently cut out 4 full-time positions' worth of pure data-entry noise. I'm not asking\r\n  for a major software project kickoff today. Let's protect your time—I can send over a brief 90-second screen recording showing how they\r\n  manage 8,000 parts and 10,000 documents natively in one view. Review it whenever you get a breather. Fair enough?",
+      "created_at": "2026-06-09T23:03:03.864722+00:00"
+    },
+    {
+      "id": 8,
+      "handler_key": "already_invested",
+      "title": "We already spent a lot of money and time on our current system",
+      "response_text": "I expect nothing less; you have to have a system in place. But what I usually find is that companies have a QMS for compliance, but\r\n  they are still using separate tools or spreadsheets for PLM, BOM tracking, and training. They are paying multiple software subscriptions,\r\n  and their engineers are stuck acting as the manual bridge between them. We aren't looking to just add another tool; we look to replace\r\n  those 3 or 4 fragmented systems into one single platform. Is your current system handling 100% of your product lifecycle from\r\n  requirements and design to parts, or is your team still bridging those engineering gaps manually with Excel?",
+      "created_at": "2026-06-09T23:03:03.864722+00:00"
+    },
+    {
+      "id": 9,
+      "handler_key": "no_budget",
+      "title": "We don't have the budget for a new platform right now",
+      "response_text": "I completely understand—every corporate dollar is being tightly scrutinized right now. But as a founder, let me give you the\r\n  operational math: this isn't a cost center, it's an immediate cost-saving play. When we consolidated those systems for Covaris, it was\r\n  a highly efficient $25K setup that immediately stopped them from having to hire 5 new people, saving them $455K in overhead. It instantly\r\n  clawed back 4 FTEs' worth of wasted time. I'm not trying to sell you something for this quarter's budget. Let's just spend 15\r\n  minutes looking at the architecture so you have the benchmark numbers for your next fiscal planning cycle. Would next Tuesday work?",
+      "created_at": "2026-06-09T23:03:03.864722+00:00"
+    }
+  ],
+  "step_options": [
+    {
+      "id": 6,
+      "step_id": 19,
+      "option_label": "They named a specific system (e.g., TrackWise, Arena, MasterControl)",
+      "option_content": "<p>Perfect. That's a very common platform, and it handles basic compliance well. But the reason we built Orcanos is to address two massive headaches I see across the medical device space: the isolation trap and the customization tax. First, traditional eQMS systems sit in a silo. They handle basic documents, some quality processes, but they don't touch actual engineering, design controls, or manufacturing. Teams spend a fortune on them, but engineers are still stuck using Excel for BOM tracking, SharePoint for DHFiles, and separate tools for training, complaints, assets. So highly paid quality engineers waste hours acting as manual data cables between systems. Second, your processes constantly evolve. With legacy systems, every time you update an SOP, you have to pay thousands of dollars for slow, expensive external customizations just to tweak a simple form or workflow. Does that customization tax or system-switching ring a bell with your current setup, or are they letting you make those changes internally?</p>",
+      "next_step_id": 29,
+      "display_order": 0,
+      "created_at": "2026-06-09T23:03:03.864722+00:00",
+      "updated_at": "2026-06-09T23:03:03.864722+00:00"
+    },
+    {
+      "id": 7,
+      "step_id": 19,
+      "option_label": "They use manual processes (paper, Excel, SharePoint)",
+      "option_content": "Honestly? That is actually great news, and you are in a much stronger strategic position than you think. Usually, growing medical\r\n  device firms think the next step is to buy a standard, legacy eQMS. And while those systems can handle standard document control and\r\n  quality processes, they leave your QA and RA engineers completely stranded when it comes to the actual product development side. They\r\n  don't touch your design controls. You buy one, and your team is still stuck manually managing system requirements, complex traceability\r\n  matrices, risk management, and V&V inside disconnected Excel spreadsheets and SharePoint folders. On top of that, as your startup grows\r\n  and your processes change, those systems lock you in. Every time you need to tweak a workflow to fit a new SOP, legacy vendors hit you\r\n  with massive, expensive customization fees. Does that administrative headache of your engineering team managing requirements in Word,\r\n  risk in Excel, and files in SharePoint ring a bell, or are you trying to find a way to automate all of that under one roof from the\r\n  start?",
+      "next_step_id": 20,
+      "display_order": 1,
+      "created_at": "2026-06-09T23:03:03.864722+00:00",
+      "updated_at": "2026-06-09T23:03:03.864722+00:00"
+    }
+  ]
+}

@@ -4,8 +4,8 @@ REM Generated: 2026-06-09T21:42:35.363Z
 
 echo Starting development environment...
 
-REM Kill any existing Node processes
-taskkill /F /IM node.exe 2>nul
+REM Free port 3000 only (don't kill other Node apps)
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":3000 " ^| findstr LISTENING') do taskkill /F /PID %%a >nul 2>&1
 
 REM Create .env from .env.example if it doesn't exist
 if not exist .env (
@@ -17,14 +17,14 @@ if not exist .env (
 REM Install dependencies if node_modules doesn't exist
 if not exist node_modules (
   echo Installing dependencies...
-  npm install
+  npm install --legacy-peer-deps
 )
 
-REM Start backend
-echo Starting backend...
-start "Backend" npm run dev
+REM Start the app (Vite serves the UI and the local SQLite API; data in data\coldcall.db)
+echo Starting app...
+start "Cold Call Guide" npm run dev
 
-REM Wait for backend to start
+REM Wait for the app to start
 timeout /t 3 /nobreak
 
 REM Open browser
@@ -35,5 +35,5 @@ start http://localhost:3000
 echo.
 echo ✓ Development environment started!
 echo.
-echo Press Ctrl+C in this window to stop, or close the backend window.
+echo Press Ctrl+C in this window to stop, or close the "Cold Call Guide" window.
 echo.

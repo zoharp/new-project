@@ -1,5 +1,7 @@
 # Cold Call Guide Tool — PDF Updates & Enhancements
 
+> **Historical (v0.1–0.3).** Since v0.4.0 the app uses a local SQLite database — no Supabase. See SCHEMA.md and DEPLOYMENT.md.
+
 **Status:** ✅ Code Changes Complete  
 **Date:** 2026-06-09  
 **Dev Server:** Running on http://localhost:3001  

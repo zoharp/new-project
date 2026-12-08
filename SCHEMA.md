@@ -1,255 +1,98 @@
 # Database Schema
 
-## Overview
+**Version:** 0.4.0 · **Engine:** SQLite (Node's built-in `node:sqlite`, Node ≥ 22.5)
+**File:** `data/coldcall.db` (git-ignored; override with `COLDCALL_DB`)
+**Source of truth:** [`server/db.js`](server/db.js) — tables are created with `CREATE TABLE IF NOT EXISTS` on every start.
 
-Cold Call Guide uses a PostgreSQL database (Supabase) with 5 tables:
-1. **users** — Authenticated users
-2. **calls** — Call records and progress
-3. **call_scripts** — 7-step cold call scripts
-4. **step_options** — Branching options for decision tree
-5. **resistance_handlers** — Objection responses
+> Until v0.3.1 the data lived in Supabase (PostgreSQL + RLS). v0.4.0 moved it to a local SQLite file.
+> The old Postgres SQL in `design/database-setup.md` and the `migration_*.sql` files is kept for history only.
 
-All tables have Row-Level Security (RLS) policies.
+## Conventions
 
----
+- **Timestamps** are ISO-8601 UTC text (`2026-12-07T20:02:22.376Z`). String comparison = time order,
+  so `call_date >= '2026-12-07T00:00:00'` works.
+- **Booleans** are stored as `0/1` and returned to the app as `true/false` (`calls.recording_enabled`).
+- **Arrays** are stored as JSON text and returned as arrays (`calls.objections_handled`).
+- **Foreign keys** are on (`PRAGMA foreign_keys = ON`); journal mode is WAL.
+- **Access control** (what Supabase RLS used to do) is in `server/api.js`: every data request needs a session,
+  `calls` rows are always filtered and stamped with the signed-in user's id, and `users` / `sessions` cannot
+  be reached through the data API at all.
 
 ## Tables
 
 ### users
-```sql
-CREATE TABLE users (
-  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  email TEXT UNIQUE NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-```
-- **id:** Supabase auth user ID
-- **email:** User's email address
-- **created_at:** Account creation timestamp
+| Column | Type | Notes |
+|---|---|---|
+| id | TEXT PK | UUID. Users imported from Supabase keep their Supabase id. |
+| email | TEXT UNIQUE NOT NULL | Case-insensitive (`COLLATE NOCASE`). |
+| password_hash | TEXT | `salt:hash` (scrypt, 64-byte key). **NULL** for imported users until their first sign-in sets it. |
+| created_at | TEXT | |
 
-### calls
-```sql
-CREATE TABLE calls (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  prospect_name TEXT,
-  company_name TEXT,
-  current_step INTEGER DEFAULT 1,
-  path_taken VARCHAR(1), -- 'A' or 'B' (legacy, for Step 4)
-  system_named TEXT, -- Optional system name from branching
-  prospect_answer TEXT, -- Step 3 answer
-  call_started_at TIMESTAMP WITH TIME ZONE,
-  call_ended_at TIMESTAMP WITH TIME ZONE,
-  outcome TEXT, -- interested, not interested, callback, etc.
-  notes TEXT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-```
-
-**Indexes:**
-- `idx_calls_user_id` — Speed up user's call lookups
-- `idx_calls_created_at` — Speed up time-based queries
-
-**RLS Policies:**
-- Users can only SELECT/INSERT/UPDATE/DELETE their own calls
-- Row-level filter: `auth.uid() = user_id`
+### sessions
+| Column | Type | Notes |
+|---|---|---|
+| token | TEXT PK | 32 random bytes, hex. Sent as `Authorization: Bearer <token>`. |
+| user_id | TEXT → users.id | ON DELETE CASCADE |
+| created_at | TEXT | Sessions don't expire; sign-out deletes the row. |
 
 ### call_scripts
-```sql
-CREATE TABLE call_scripts (
-  id SERIAL PRIMARY KEY,
-  step_number INTEGER UNIQUE NOT NULL, -- 1-9+
-  step_title TEXT NOT NULL,
-  goal TEXT,
-  script_text TEXT,
-  delivery_tip TEXT,
-  timer_seconds_min INTEGER,
-  timer_seconds_max INTEGER,
-  path_a_content TEXT, -- Legacy: Path A for Step 4
-  path_b_content TEXT, -- Legacy: Path B for Step 4
-  next_step_id INTEGER REFERENCES call_scripts(id) ON DELETE SET NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-```
-
-**Notes:**
-- Admin-only table (no RLS needed, all users see same scripts)
-- Supports unlimited steps (not just 7)
-- **next_step_id:** Default linear progression (e.g., Step 1 → Step 2)
-- **path_a_content/path_b_content:** Legacy, kept for Step 4 branching
-- Modern branching uses step_options table instead
-- If step has options, options override next_step_id
-
-### step_options
-```sql
-CREATE TABLE step_options (
-  id SERIAL PRIMARY KEY,
-  step_id INTEGER NOT NULL REFERENCES call_scripts(id) ON DELETE CASCADE,
-  option_label TEXT NOT NULL,
-  option_content TEXT NOT NULL,
-  next_step_id INTEGER REFERENCES call_scripts(id) ON DELETE SET NULL,
-  display_order INTEGER DEFAULT 0,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-```
-
-**Purpose:** Enables flexible decision tree branching
-- **step_id:** Which step has this option
-- **option_label:** What user sees (e.g., "They said yes")
-- **option_content:** Script text for this choice
-- **next_step_id:** Where this option leads (NULL = end call)
-- **display_order:** Render order for multiple options
-
-**Examples:**
-- Step 4 has 2 options: Path A, Path B (both → Step 5)
-- Step 6 could have 3 options with different outcomes
-- Options can converge (multiple options to same next_step)
-
-**Index:**
-- `idx_step_options_step_id` — Speed up step lookup
+| Column | Type | Notes |
+|---|---|---|
+| id | INTEGER PK AUTOINCREMENT | Supabase ids kept on import (seeded steps 1–9 are ids 16–22, 28, 29 — don't assume id = step number). |
+| step_number | INTEGER UNIQUE NOT NULL | Display order, 1…n (any number of steps). |
+| step_title, goal, script_text | TEXT NOT NULL | Rich text (HTML from React-Quill) or plain text. |
+| timer_seconds_min / max | INTEGER | |
+| delivery_tip | TEXT | |
+| path_a_content / path_b_content | TEXT | Legacy Step 4 path text. |
+| next_step_id | INTEGER → call_scripts.id | Default next step (linear progression). ON DELETE SET NULL. |
+| created_at | TEXT | |
 
 ### resistance_handlers
-```sql
-CREATE TABLE resistance_handlers (
-  id SERIAL PRIMARY KEY,
-  title TEXT NOT NULL,
-  response_text TEXT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-```
-
-**Notes:**
-- 3 handlers for common objections
-- Available during calls via Drawer component
-- Admin-only table (all users see same handlers)
-
----
-
-## Relationships
-
-```
-users (1) ──── (N) calls
-  ↓
-  └─→ calls.user_id → users.id
-
-call_scripts (1) ──── (N) step_options
-  ├─→ step_options.step_id → call_scripts.id
-  └─→ step_options.next_step_id → call_scripts.id (circular)
-
-calls
-  └─→ calls.current_step (implicit ref to step_number in call_scripts)
-```
-
----
-
-## RLS Policies
-
-### users table
-```sql
-CREATE POLICY "Users can read own record"
-  ON users FOR SELECT
-  USING (auth.uid() = id);
-
-CREATE POLICY "Users can update own record"
-  ON users FOR UPDATE
-  USING (auth.uid() = id);
-```
-
-### calls table
-```sql
-CREATE POLICY "Users can read own calls"
-  ON calls FOR SELECT
-  USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can insert own calls"
-  ON calls FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
-
-CREATE POLICY "Users can update own calls"
-  ON calls FOR UPDATE
-  USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can delete own calls"
-  ON calls FOR DELETE
-  USING (auth.uid() = user_id);
-```
-
-### call_scripts & resistance_handlers
-- No RLS needed (same content for all users)
-- Enable SELECT for anon role
+| Column | Type | Notes |
+|---|---|---|
+| id | INTEGER PK AUTOINCREMENT | |
+| handler_key | TEXT UNIQUE NOT NULL | Stored in `calls.objections_handled`. |
+| title, response_text | TEXT NOT NULL | |
+| created_at | TEXT | |
 
 ### step_options
-- No RLS needed (same options for all users)
-- Enable SELECT for anon role
+| Column | Type | Notes |
+|---|---|---|
+| id | INTEGER PK AUTOINCREMENT | |
+| step_id | INTEGER → call_scripts.id NOT NULL | ON DELETE CASCADE. Index `idx_step_options_step_id`. |
+| option_label, option_content | TEXT NOT NULL | |
+| next_step_id | INTEGER → call_scripts.id | Branch target. ON DELETE SET NULL. |
+| display_order | INTEGER DEFAULT 0 | |
+| created_at, updated_at | TEXT | `updated_at` set by the API on every update. |
 
----
+### calls
+| Column | Type | Notes |
+|---|---|---|
+| id | TEXT PK | UUID, generated by the API. |
+| user_id | TEXT → users.id NOT NULL | Always the signed-in user (set by the API, never by the client). |
+| prospect_name, company_name | TEXT | |
+| call_date | TEXT NOT NULL | Defaults to now. Index `idx_calls_user_date (user_id, call_date DESC)`. |
+| call_started_at, call_ended_at | TEXT | |
+| call_duration_seconds | INTEGER | |
+| path_taken | TEXT | `'A'`, `'B'` or NULL (CHECK). |
+| system_named | TEXT | |
+| objections_handled | TEXT (JSON array) | Handler keys. |
+| outcome | TEXT NOT NULL DEFAULT `'pending'` | CHECK in `booked`, `follow_up`, `not_interested`, `pending`. |
+| outcome_notes | TEXT | |
+| recording_enabled | INTEGER (bool) | Default 0. |
+| created_at, updated_at | TEXT | `updated_at` set by the API on every update. |
 
-## Seed Data
+## Seeding (first start)
 
-### Inserted by database-setup.md
+When `call_scripts` is empty, `server/db.js` fills the tables from:
+1. `data/supabase-export.json` if it exists — full export made by `npm run export:supabase`
+   (scripts, handlers, options, and — when run with a Supabase login — users and calls), otherwise
+2. `server/seed.json` — the committed script content (no users, no calls).
 
-**call_scripts** (7 rows):
-1. Authority Intro
-2. Permission to Continue
-3. Situation Questions
-4. Sales Pitch
-5. Value Proof
-6. Closing Techniques
-7. Follow-Up Planning
+Users and calls are imported only when those tables are empty. To re-import, stop the app and delete
+`data/coldcall.db*`.
 
-**resistance_handlers** (3 rows):
-1. No Time Now
-2. No Budget
-3. Already Using Solution
+## Schema changes
 
-**step_options** (2 rows - branching only):
-- Step 4: Path A (→ Step 5)
-- Step 4: Path B (→ Step 5)
-- **Note:** Linear progression (1→2, 2→3, etc.) now uses `next_step_id` field in call_scripts table, not options
-
----
-
-## Query Patterns
-
-### Get user's calls
-```sql
-SELECT * FROM calls 
-WHERE user_id = {user_id}
-ORDER BY created_at DESC;
-```
-
-### Get step by number
-```sql
-SELECT * FROM call_scripts 
-WHERE step_number = {n};
-```
-
-### Get options for step
-```sql
-SELECT * FROM step_options 
-WHERE step_id = {step_id}
-ORDER BY display_order;
-```
-
-### Get call duration
-```sql
-SELECT EXTRACT(EPOCH FROM (call_ended_at - call_started_at)) as duration_seconds
-FROM calls
-WHERE id = {call_id};
-```
-
----
-
-## Migrations
-
-None required for Phase 1. All tables created by `database-setup.md`.
-
-Future migrations planned for:
-- User preferences (voice, language)
-- Team/organization support
-- Call analytics summary table
-
+Add columns in `server/db.js`. `CREATE TABLE IF NOT EXISTS` does not alter existing tables, so for an
+existing database also add an `ALTER TABLE … ADD COLUMN` step guarded by `PRAGMA table_info`.

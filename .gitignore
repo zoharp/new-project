@@ -28,3 +28,9 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Local SQLite database + Supabase export (contains call history)
+data/
+
+# Google Cloud service-account keys (never commit)
+cold-call-tts-*.json

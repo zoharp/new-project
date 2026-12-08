@@ -1,17 +1,18 @@
 {
   "name": "cold-call",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest",
-    "test:ui": "vitest --ui"
+    "test:ui": "vitest --ui",
+    "start": "node server/index.js",
+    "export:supabase": "node scripts/export-supabase.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.39.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-quill": "^2.0.0",
@@ -28,5 +29,8 @@
     "tailwindcss": "^3.3.6",
     "vite": "^8.0.16",
     "vitest": "^4.1.8"
+  },
+  "engines": {
+    "node": ">=22.5"
   }
 }

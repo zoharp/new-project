@@ -1,5 +1,26 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-07",
+    "changes": [
+      "🔄 **Local database** — All data now lives in a SQLite file on your computer (`data/coldcall.db`). Supabase is no longer needed and can be closed.",
+      "✨ **Local sign-in** — Email/password accounts are stored locally. If you bring your Supabase data over, sign in with your old email; the password you type the first time becomes your password.",
+      "✨ **Bring your data over** — `npm run export:supabase` copies your call steps, objection handlers, options and (with your Supabase login) your call history into the local app.",
+      "✨ **One-click start** — `run_dev.bat` starts the app and opens the browser; it no longer stops other Node apps on your computer.",
+      "🔧 **Built app** — `npm run build` + `npm start` runs the finished app and its data API from a single process.",
+      "🧪 **Automated tests** — 14 developer tests cover sign-in, privacy of calls, and every data call the app makes."
+    ]
+  },
+  {
+    "version": "0.3.1",
+    "date": "2026-06-10",
+    "changes": [
+      "✨ **Default next step** — Each step has a \"Default Next Step\" in the admin panel; calls move through steps in that order.",
+      "🔄 **Branching only where needed** — The dummy \"Continue\" options are gone; choices appear only on steps that really branch.",
+      "✨ **Any number of steps** — The call flow is no longer limited to 7 steps."
+    ]
+  },
+  {
     "version": "0.3.0",
     "date": "2026-06-10",
     "changes": [

@@ -4,7 +4,7 @@
 
 **Cold Call Guide** is a full-stack web application with:
 - **Frontend:** React 18 + Vite + Tailwind CSS (SPA)
-- **Backend:** Supabase PostgreSQL + Auth
+- **Backend:** Local Node API (`server/`) over SQLite (`data/coldcall.db`) — v0.4.0, replaced Supabase
 - **TTS:** ElevenLabs API (professional narration)
 
 ---
@@ -43,6 +43,26 @@ App.jsx
 6. At decision steps: Selects from step_options (DecisionScreen)
 7. After Step 7: Fills post-call form (PostCallCapture)
 8. Call record saved with duration & outcome
+
+---
+
+## Backend (v0.4.0)
+
+```
+Browser ──fetch /api──▶ Vite dev server (npm run dev)   ─┐
+                        or server/index.js (npm start)  ─┴▶ server/api.js ──▶ server/db.js ──▶ data/coldcall.db
+```
+
+- **`server/db.js`** — opens the SQLite file (`node:sqlite`, no native modules), creates the schema, seeds empty
+  tables from `data/supabase-export.json` or `server/seed.json`.
+- **`server/api.js`** — `/api/auth/signup|login|logout|me` and a generic `/api/query`
+  (`{table, op, filters, order, limit, values, returning}`), with table whitelist, column checks against the
+  schema and per-user scoping of `calls`.
+- **`vite.config.js`** — a small plugin mounts `server/api.js` on `/api` in dev and preview, so one process runs
+  everything. **`server/index.js`** does the same for a production build (serves `dist/` + `/api`).
+- **`src/lib/supabase.js`** — browser client with the supabase-js call shape the app already used
+  (`from().select().eq().gte().lte().order().limit().single()`, `insert/update/delete`, `auth.*`). The
+  realtime `channel()` is replaced by same-tab change events fired after each write. Components were not changed.
 
 ---
 
@@ -134,18 +154,18 @@ But each has different option_content
 ## Security Architecture
 
 **Authentication:**
-- Supabase email/password flow
-- Session tokens in httpOnly cookies
+- Local email/password (scrypt hashes in SQLite)
+- Session token in localStorage, sent as `Authorization: Bearer`
 - Protected routes with AuthContext check
 
 **Authorization:**
-- RLS (Row-Level Security) on all tables
+- Enforced in `server/api.js` (replaces Supabase RLS)
 - Users can only access own calls
 - Admin features available to all authenticated users
 
 **Data Protection:**
-- HTTPS enforced in production
-- No sensitive data in localStorage (only voice ID)
+- Local only; HTTPS needed before serving to other machines (see SECURITY.md)
+- localStorage holds the narration voice ID and the session token
 - API keys: ElevenLabs key is intentionally client-side (read-only, rate-limited)
 
 ---
@@ -165,7 +185,7 @@ But each has different option_content
 **Current Limits:**
 - One user per session (no team features yet)
 - 7 steps max (hard-coded in UI, but database supports any)
-- 100s of calls per user (Supabase scales)
+- Thousands of calls per user (single SQLite file, indexed by user + date)
 
 **Future Enhancements:**
 - Multi-user teams
