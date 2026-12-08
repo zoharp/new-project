@@ -22,7 +22,7 @@ First install: `npm install --legacy-peer-deps` (a pre-existing peer-version cla
 or sign in with your old Supabase email if you imported your calls (the password you type the first time
 becomes your password).
 
-## Moving off Supabase (one time)
+## Moving off Supabase (done 2026-12-07 — call history intentionally not migrated; kept for reference)
 1. Stop the app.
 2. `SUPABASE_EMAIL=… SUPABASE_PASSWORD=… npm run export:supabase` (PowerShell:
    `$env:SUPABASE_EMAIL="…"; $env:SUPABASE_PASSWORD="…"; npm run export:supabase`). Prints the row counts.

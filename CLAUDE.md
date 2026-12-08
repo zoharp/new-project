@@ -31,7 +31,7 @@ Interactive web-based cold call script guide for Orcanos sales reps. Helps navig
 - ✅ Data in `data/coldcall.db` (SQLite via `node:sqlite`); API in `server/`, served by Vite (`npm run dev`) or `npm start`
 - ✅ Local email/password auth; per-user access to calls enforced in `server/api.js`
 - ✅ `src/lib/supabase.js` is now a local client with the same call shape — components unchanged
-- ✅ Script content exported from Supabase into `server/seed.json`; call history export pending (see Open work)
+- ✅ Script content exported from Supabase into `server/seed.json`; old call history intentionally not migrated
 
 ### Earlier: Phase 3.2 — Linear Step Progression + Branching Refactor ✅
 
@@ -222,7 +222,7 @@ The Admin Panel (`/admin`) allows editing all scripts, options, handlers, and co
 
 ## Open work / known issues
 
-- **Call history not yet exported from Supabase** — needs the user's Supabase login (`npm run export:supabase`), then delete `data/coldcall.db*` to re-seed. Close Supabase only after that.
+- **Supabase retired (2026-12-07):** the old call history was not needed and was not migrated. Script content is in `server/seed.json`. The Supabase project can be closed; `scripts/export-supabase.mjs` is kept only for reference.
 - `npm install` needs `--legacy-peer-deps` (`@vitejs/plugin-react` 4 vs Vite 8).
 - Script HTML is rendered unsanitised (`ScriptDisplay.jsx`) — add DOMPurify before sharing the app.
 - `QUICKSTART.md`, `SETUP_SUMMARY.md`, `orcanos-performance-test.md`, `backend/`, `frontend/`, `accounts.json`, `orcanos_performance.db` belong to a different project (Orcanos Performance Tool) left in this repo.
